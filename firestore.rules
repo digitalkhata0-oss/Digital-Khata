@@ -1,0 +1,106 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- Helper Functions ---
+    
+    // সুপার অ্যাডমিন চেক (Super Admin Check)
+    function isSuperAdmin() {
+      return request.auth != null && 
+             request.auth.token.email != null &&
+             request.auth.token.email.lower() == 'digitalkhata0@gmail.com';
+    }
+
+    // ইউজার অথেনটিকেটেড কিনা চেক (Auth Check)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // ডাটা ওনারশিপ চেক (Data Ownership Check for Read/Update/Delete)
+    // চেক করে যে ডকুমেন্টটির uid এবং রিকোয়েস্ট করা ইউজার uid একই কিনা
+    function isOwner() {
+      return isAuthenticated() && (resource == null || resource.data.uid == request.auth.uid);
+    }
+
+    // নতুন ডাটা তৈরির চেক (Data Creation Check)
+    // চেক করে যে নতুন ডাটাতে ইউজার নিজের uid বসাচ্ছে কিনা
+    function isNewOwner() {
+      return isAuthenticated() && request.resource.data.uid == request.auth.uid;
+    }
+
+    // --- Rules ---
+
+    // ১. গ্লোবাল অ্যাডমিন বাইপাস (Global Admin Access)
+    match /{document=**} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ২. সিস্টেম কনফিগারেশন (System Config)
+    match /systemConfig/global {
+      allow read: if isAuthenticated();
+      allow write: if isSuperAdmin();
+    }
+
+    // ৩. ইউজার প্রোফাইল (Users)
+    match /users/{userId} {
+      // Allow any authenticated user (employees) to read factory profiles
+      allow get: if isAuthenticated();
+      allow list: if isSuperAdmin();
+      allow write: if isSuperAdmin() || (isAuthenticated() && request.auth.uid == userId);
+    }
+
+    // ৪. সাবস্ক্রিপশন রিকোয়েস্ট (Subscription Requests)
+    match /subscriptionRequests/{requestId} {
+      allow create: if isAuthenticated();
+      allow read: if isSuperAdmin() || (isAuthenticated() && (resource == null || resource.data.uid == request.auth.uid));
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // ৫. অ্যাপের মূল ফিচারগুলোর রুলস (Core Features)
+    
+    match /employees/{id} {
+      // Allow read for login verification and portal access
+      allow read: if isSuperAdmin() || isOwner() || isAuthenticated();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+
+    match /workRecords/{id} {
+      // Allow read for employee portal history
+      allow read: if isSuperAdmin() || isOwner() || isAuthenticated();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+
+    match /categories/{id} { 
+      allow read: if isSuperAdmin() || isOwner();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+    
+    match /dailyCategories/{id} { 
+      allow read: if isSuperAdmin() || isOwner();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+
+    match /dailyAccounts/{id} { 
+      allow read: if isSuperAdmin() || isOwner();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+
+    match /memoTemplates/{id} { 
+      allow read: if isSuperAdmin() || isOwner();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+    
+    match /savedMemos/{id} { 
+      allow read: if isSuperAdmin() || isOwner();
+      allow create: if isSuperAdmin() || isNewOwner();
+      allow update, delete: if isSuperAdmin() || isOwner();
+    }
+  }
+}

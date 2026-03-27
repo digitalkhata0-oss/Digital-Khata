@@ -1,0 +1,7 @@
+{
+  "name": "ডিজিটাল খাতা (Digital Khata)",
+  "description": "A comprehensive business management application for tracking employees, work records, daily accounts, and generating cash memos. Built with Firebase for real-time data synchronization.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
