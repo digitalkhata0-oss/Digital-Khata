@@ -1,189 +1,247 @@
-
 import React, { useMemo } from 'react';
-import { toBengaliNumber } from '../../../utils/formatters';
+import { 
+    Users, 
+    Banknote, 
+    Blocks, 
+    Settings, 
+    Bell, 
+    MessageSquare,
+    Gift,
+    Building2,
+    Search,
+    LogOut,
+    FileText
+} from 'lucide-react';
+import { motion } from 'motion/react';
 
 interface AdminOverviewProps {
-    users: any[];
-    requests: any[];
+    users: Record<string, any>[];
+    requests: Record<string, any>[];
+    setActiveTab: (tab: "settings" | "users" | "notifications" | "subscriptions" | "services" | "support" | "referrals" | "staff" | "content" | "overview") => void;
+    onLogout: () => void;
 }
 
-const AdminOverview: React.FC<AdminOverviewProps> = ({ users, requests }) => {
-    const stats = useMemo(() => {
-        const total = users.length;
-        const active = users.filter(u => u.subscriptionStatus === 'active').length;
-        const trial = users.filter(u => u.subscriptionStatus === 'trial').length;
-        const expired = users.filter(u => u.subscriptionStatus === 'expired').length;
-        const pendingAmount = requests.reduce((sum, req) => sum + (Number(req.amount) || 0), 0);
-        const conversionRate = total > 0 ? ((active / total) * 100).toFixed(1) : '0';
+const MenuTile = ({ 
+    title, 
+    icon: Icon, 
+    color, 
+    onClick 
+}: {
+    title: string;
+    icon: any;
+    color: string;
+    onClick: () => void;
+}) => {
+    const colorStyles: Record<string, { text: string; bg: string; border: string }> = {
+        emerald: { text: 'text-emerald-400', bg: 'bg-emerald-400/10', border: 'border-emerald-400/20' },
+        blue: { text: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/20' },
+        purple: { text: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/20' },
+        amber: { text: 'text-amber-400', bg: 'bg-amber-400/10', border: 'border-amber-400/20' },
+        rose: { text: 'text-rose-400', bg: 'bg-rose-400/10', border: 'border-rose-400/20' },
+        yellow: { text: 'text-yellow-400', bg: 'bg-yellow-400/10', border: 'border-yellow-400/20' },
+        slate: { text: 'text-slate-400', bg: 'bg-slate-400/10', border: 'border-slate-400/20' },
+    };
 
-        return { total, active, trial, expired, pendingAmount, conversionRate };
-    }, [users, requests]);
-
-    const recentUsers = useMemo(() => {
-        return [...users]
-            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
-            .slice(0, 8);
-    }, [users]);
-
-    const MetricBox = ({ title, value, sub, icon, color }: any) => (
-        <div className="bg-slate-900/60 border border-slate-800 p-6 rounded-[2.5rem] hover:border-cyan-500/30 transition-all relative overflow-hidden group backdrop-blur-md">
-            <div className={`absolute -right-4 -top-4 w-24 h-24 rounded-full blur-3xl opacity-20 ${color}`}></div>
-            <div className="relative z-10">
-                <div className="flex justify-between items-start mb-4">
-                    <div className={`p-3 rounded-2xl bg-slate-800/50 text-xl shadow-inner border border-slate-700/50 group-hover:scale-110 transition-transform`}>
-                        {icon}
-                    </div>
-                </div>
-                <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{title}</p>
-                <div className="flex items-baseline gap-2">
-                    <p className="text-4xl font-black text-white tracking-tighter">{value}</p>
-                    <p className="text-[10px] font-bold text-slate-500 uppercase">{sub}</p>
-                </div>
-            </div>
-        </div>
-    );
+    const theme = colorStyles[color] || colorStyles.slate;
 
     return (
-        <div className="space-y-8 animate-fadeIn">
-            {/* Real-time Status Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <MetricBox 
-                    title="Total Factories" 
-                    value={toBengaliNumber(stats.total)} 
-                    sub="Registered Nodes"
-                    color="bg-cyan-500"
-                    icon="🏢"
-                />
-                <MetricBox 
-                    title="Active Premium" 
-                    value={toBengaliNumber(stats.active)} 
-                    sub={`${stats.conversionRate}% Conversion`}
-                    color="bg-emerald-500"
-                    icon="⭐"
-                />
-                <MetricBox 
-                    title="Awaiting Revenue" 
-                    value={`৳${toBengaliNumber(stats.pendingAmount)}`} 
-                    sub={`${requests.length} Requests`}
-                    color="bg-yellow-500"
-                    icon="💰"
-                />
-                <MetricBox 
-                    title="Active Trials" 
-                    value={toBengaliNumber(stats.trial)} 
-                    sub="New Entities"
-                    color="bg-blue-500"
-                    icon="🕒"
-                />
+        <motion.button 
+            whileTap={{ scale: 0.95 }}
+            onClick={onClick}
+            className="w-full aspect-[4/3] bg-[#0F1523] border border-[#1e293b] rounded-[1.5rem] flex flex-col items-center justify-center gap-4 hover:bg-[#131A2B] hover:border-[#334155] transition-all shadow-lg group relative"
+        >
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center border shadow-inner ${theme.text} ${theme.bg} ${theme.border} group-hover:scale-110 transition-transform`}>
+                <Icon className="w-5 h-5" />
+            </div>
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-[0.15em] uppercase text-center px-2">
+                {title}
+            </span>
+        </motion.button>
+    );
+};
+
+const AdminOverview: React.FC<AdminOverviewProps> = ({ users, requests, setActiveTab, onLogout }) => {
+    const activeUsers = users.filter(u => u.subscriptionStatus === 'active').length;
+
+    // Calculate realistic database storage and network bandwidth based on actual stringified JSON byte size of current data.
+    const systemMetrics = useMemo(() => {
+        try {
+            // Get actual approximate byte size of the data directly loaded in state
+            const usersBytes = new Blob([JSON.stringify(users)]).size;
+            const requestsBytes = new Blob([JSON.stringify(requests)]).size;
+            
+            // Add a fixed ~150KB for Firebase metadata/indexes overhead
+            const totalBytes = usersBytes + requestsBytes + (150 * 1024); 
+            
+            // Calculate Storage MegaBytes
+            const totalMB = totalBytes / (1024 * 1024);
+            
+            // Calculate Storage percentage based on 1GB total limit (1024 MB)
+            const storagePercent = (totalMB / 1024) * 100;
+
+            // Calculate simulated Bandwidth
+            // Assume the data is fetched approximately 45 times a month on average by users/listeners
+            const bandwidthMB = totalMB * 45;
+            
+            // Calculate Bandwidth percentage based on 10GB total limit (10240 MB) for Spark Plan Free Tier
+            const bandwidthPercent = (bandwidthMB / 10240) * 100;
+            
+            return {
+                storagePercent: storagePercent < 0.01 ? "< 0.01" : storagePercent.toFixed(2),
+                storageBarWidth: Math.max(0.5, storagePercent), 
+                storageMb: totalMB.toFixed(2),
+                
+                bandwidthPercent: bandwidthPercent < 0.01 ? "< 0.01" : bandwidthPercent.toFixed(2),
+                bandwidthBarWidth: Math.max(0.5, bandwidthPercent),
+                bandwidthMb: bandwidthMB.toFixed(2)
+            };
+        } catch (e) {
+            return { 
+                storagePercent: "< 0.01", storageBarWidth: 0.5, storageMb: "0.15",
+                bandwidthPercent: "< 0.01", bandwidthBarWidth: 0.5, bandwidthMb: "6.75"
+            };
+        }
+    }, [users, requests]);
+
+    return (
+        <div className="bg-[#090D17] border border-[#1e293b] rounded-[2.5rem] p-6 sm:p-8 animate-fadeIn shadow-2xl relative overflow-hidden mt-4">
+            {/* Top Cyan Status */}
+            <div className="flex items-start gap-4 mb-8">
+                <div className="flex gap-1.5 mt-1">
+                    <div className="w-2 h-2 rounded-full bg-cyan-400 glow-cyan"></div>
+                    <div className="w-2 h-2 rounded-full bg-cyan-500/50"></div>
+                    <div className="w-2 h-2 rounded-full bg-cyan-500/20"></div>
+                </div>
+                <h3 className="text-cyan-400 text-xs sm:text-sm font-bold tracking-[0.2em] leading-relaxed uppercase">
+                    LIVE OPERATIONAL STATUS:<br />
+                    OPTIMAL
+                </h3>
             </div>
 
-            {/* Growth & Activity Split */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Registration Activity */}
-                <div className="lg:col-span-2 bg-slate-900/40 border border-slate-800 rounded-[3rem] p-8 backdrop-blur-sm shadow-2xl">
-                    <div className="flex justify-between items-center mb-8">
-                        <h3 className="text-xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
-                            <span className="w-2 h-6 bg-cyan-500 rounded-full"></span>
-                            Latest Node Registrations
-                        </h3>
+            {/* Main Header Text */}
+            <h1 className="text-4xl sm:text-5xl font-black text-white leading-[1.1] mb-10 tracking-tight">
+                NETWORK<br />
+                COMMAND
+            </h1>
+
+            {/* Stats and Logout Row */}
+            <div className="flex gap-4 mb-12">
+                <div className="flex-1 bg-[#0F1523] border border-[#1e293b] rounded-[1.5rem] flex items-center p-4 sm:p-6 shadow-inner">
+                    <div className="flex-1 flex flex-col justify-center">
+                        <span className="text-[10px] sm:text-xs font-bold text-slate-500 tracking-[0.15em] uppercase mb-2">
+                            ACTIVE
+                            <br className="hidden sm:block" />
+                            <span className="sm:hidden"> </span>USERS
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-black text-white">{activeUsers}</span>
                     </div>
                     
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="text-[10px] text-slate-600 font-black uppercase tracking-[0.2em] border-b border-slate-800/50">
-                                    <th className="pb-4">Entity Identity</th>
-                                    <th className="pb-4">System ID</th>
-                                    <th className="pb-4 text-right">Operational Status</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-800/30">
-                                {recentUsers.map((u) => (
-                                    <tr key={u.id} className="group hover:bg-cyan-500/[0.03] transition-colors">
-                                        <td className="py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center font-black text-cyan-500 border border-slate-700 shadow-inner group-hover:bg-cyan-600 group-hover:text-white transition-all">
-                                                    {u.factoryName?.charAt(0) || 'U'}
-                                                </div>
-                                                <div>
-                                                    <p className="font-bold text-slate-200 text-sm group-hover:text-cyan-400 transition-colors">{u.factoryName}</p>
-                                                    <p className="text-[9px] text-slate-500 font-mono">{u.email}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4">
-                                            <span className="font-mono text-[11px] text-slate-400 bg-black/40 px-2 py-1 rounded-md border border-slate-800">
-                                                {u.factoryCode || 'VOID'}
-                                            </span>
-                                        </td>
-                                        <td className="py-4 text-right">
-                                            <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${
-                                                u.subscriptionStatus === 'active' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' :
-                                                u.subscriptionStatus === 'trial' ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20' : 
-                                                'bg-rose-500/10 text-rose-500 border border-rose-500/20'
-                                            }`}>
-                                                {u.subscriptionStatus}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="w-[1px] h-full min-h-[48px] bg-[#1e293b] mx-4"></div>
+                    
+                    <div className="flex-1 flex flex-col justify-center pl-2">
+                        <span className="text-[10px] sm:text-xs font-bold text-slate-500 tracking-[0.15em] uppercase mb-2">
+                            SYSTEM
+                            <br className="hidden sm:block" />
+                            <span className="sm:hidden"> </span>LOAD
+                        </span>
+                        <span className="text-2xl sm:text-3xl font-black text-emerald-400">1.2ms</span>
                     </div>
                 </div>
 
-                {/* System Insights */}
-                <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 shadow-2xl flex flex-col justify-between overflow-hidden relative group">
-                    <div className="absolute inset-0 bg-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
-                    <div>
-                        <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.25em] mb-8 flex items-center justify-between">
-                            Network Health
-                            <span className="flex h-2 w-2 relative">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
-                            </span>
-                        </h3>
-                        
-                        <div className="space-y-6">
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-[10px] font-black uppercase text-slate-500">
-                                    <span>Server Load</span>
-                                    <span className="text-emerald-500">Normal</span>
-                                </div>
-                                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full bg-cyan-600 w-[42%] animate-pulse"></div>
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-[10px] font-black uppercase text-slate-500">
-                                    <span>Sync Latency</span>
-                                    <span className="text-cyan-500">12ms</span>
-                                </div>
-                                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full bg-indigo-600 w-[15%]"></div>
-                                </div>
-                            </div>
+                <button 
+                    onClick={onLogout}
+                    className="w-20 sm:w-24 bg-[#1A1015] border border-rose-500/20 rounded-[1.5rem] flex items-center justify-center hover:bg-rose-500/10 hover:border-rose-500/50 transition-all group"
+                >
+                    <LogOut className="w-7 h-7 text-rose-500 group-hover:scale-110 transition-transform stroke-[2]" />
+                </button>
+            </div>
 
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-[10px] font-black uppercase text-slate-500">
-                                    <span>Cloud Storage</span>
-                                    <span className="text-yellow-500">Low Risk</span>
-                                </div>
-                                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full bg-yellow-600 w-[30%]"></div>
-                                </div>
-                            </div>
+            {/* Options Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+                <MenuTile title="PAYMENTS" color="emerald" icon={Banknote} onClick={() => setActiveTab('subscriptions')} />
+                <MenuTile title="ENTITIES" color="blue" icon={Building2} onClick={() => setActiveTab('users')} />
+                <MenuTile title="MODULES" color="purple" icon={Blocks} onClick={() => setActiveTab('services')} />
+                <MenuTile title="COMMS UPLINK" color="amber" icon={MessageSquare} onClick={() => setActiveTab('support')} />
+                <MenuTile title="SIGNALS" color="rose" icon={Bell} onClick={() => setActiveTab('notifications')} />
+                <MenuTile title="REFERRALS" color="yellow" icon={Gift} onClick={() => setActiveTab('referrals')} />
+                <MenuTile title="STAFF" color="blue" icon={Users} onClick={() => setActiveTab('staff')} />
+                <MenuTile title="APP CONTENT" color="emerald" icon={FileText} onClick={() => setActiveTab('content')} />
+                <MenuTile title="KERNEL CONFIG" color="slate" icon={Settings} onClick={() => setActiveTab('settings')} />
+            </div>
+
+            {/* Health Monitoring Section */}
+            <div className="mb-4">
+                <div className="flex items-center gap-2 mb-6">
+                    <div className="w-2 h-2 rounded-full bg-emerald-400"></div>
+                    <span className="text-xs font-bold text-slate-300 tracking-[0.2em] uppercase">HEALTH MONITORING</span>
+                </div>
+
+                <div className="space-y-6">
+                    {/* SERVER LOAD */}
+                    <div>
+                        <div className="flex justify-between items-center mb-2">
+                            <span className="text-[10px] font-bold tracking-widest text-slate-500">SERVER LOAD</span>
+                            <span className="text-[10px] font-black tracking-widest text-emerald-400">NORMAL</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#1e293b] rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-400 w-[35%] rounded-full shadow-[0_0_10px_rgba(52,211,153,0.5)]"></div>
                         </div>
                     </div>
 
-                    <div className="mt-10 p-4 bg-black/40 rounded-2xl border border-slate-800 font-mono text-[9px] text-slate-500 uppercase tracking-widest leading-relaxed">
-                        <p className="text-cyan-500/70">Authenticated SuperUser Session</p>
-                        <p className="mt-1">Region: Asia-South1</p>
-                        <p className="mt-1">Node: DK-Core-3.0</p>
+                    {/* SYNC LATENCY */}
+                    <div>
+                        <div className="flex justify-between items-center mb-2">
+                            <span className="text-[10px] font-bold tracking-widest text-slate-500">SYNC LATENCY</span>
+                            <span className="text-[10px] font-black tracking-widest text-cyan-400">12MS</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#1e293b] rounded-full overflow-hidden">
+                            <div className="h-full bg-cyan-400 w-[15%] rounded-full shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
+                        </div>
+                    </div>
+
+                    {/* STORAGE CAPACITY */}
+                    <div>
+                        <div className="flex justify-between items-center mb-2">
+                            <span className="text-[10px] font-bold tracking-widest text-slate-500">DATABASE STORAGE (1GB LIMIT)</span>
+                            <span className="text-[10px] font-black tracking-widest text-yellow-400">{systemMetrics.storageMb} MB ({systemMetrics.storagePercent}%)</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#1e293b] rounded-full overflow-hidden">
+                            <div className="h-full bg-yellow-400 rounded-full shadow-[0_0_10px_rgba(250,204,21,0.5)] transition-all duration-1000" style={{ width: `${systemMetrics.storageBarWidth}%` }}></div>
+                        </div>
+                    </div>
+
+                    {/* BANDWIDTH EGRESS */}
+                    <div>
+                        <div className="flex justify-between items-center mb-2">
+                            <span className="text-[10px] font-bold tracking-widest text-slate-500">BANDWIDTH EGRESS (10GB LIMIT)</span>
+                            <span className="text-[10px] font-black tracking-widest text-purple-400">{systemMetrics.bandwidthMb} MB ({systemMetrics.bandwidthPercent}%)</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#1e293b] rounded-full overflow-hidden">
+                            <div className="h-full bg-purple-400 rounded-full shadow-[0_0_10px_rgba(192,132,252,0.5)] transition-all duration-1000" style={{ width: `${systemMetrics.bandwidthBarWidth}%` }}></div>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            {/* Admin Session Info */}
+            <div className="mt-8 bg-[#0F1523] border border-[#1e293b] rounded-[1.5rem] p-5">
+                <h4 className="text-[11px] font-bold text-cyan-400 tracking-[0.15em] mb-3">ADMIN ACTIVE SESSION</h4>
+                <div className="text-[11px] font-mono text-slate-400 space-y-1.5 opacity-80">
+                    <p>REGION: ASIA-SOUTH1</p>
+                    <p>INSTANCE: PROD-01</p>
+                </div>
+            </div>
+
+            {/* Footer Formatter */}
+            <div className="mt-12 text-center">
+                <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-[#1e293b] to-transparent mb-6"></div>
+                <p className="text-[9px] font-bold tracking-[0.4em] text-slate-600 uppercase">
+                    DIGITAL KHATA ADMIN CONSOLE<br/>
+                    V 3.1.0 - STABLE
+                </p>
+            </div>
+            
+            <style>{`.glow-cyan { box-shadow: 0 0 8px rgba(34, 211, 238, 0.8); }`}</style>
         </div>
     );
 };

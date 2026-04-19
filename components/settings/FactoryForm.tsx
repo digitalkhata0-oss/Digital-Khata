@@ -1,5 +1,7 @@
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
+import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface FactoryFormProps {
     formData: any;
@@ -11,13 +13,28 @@ interface FactoryFormProps {
     onRemoveLogo: () => void;
 }
 
+const SUPER_ADMIN_EMAIL = "digitalkhata0@gmail.com";
+
 export const FactoryForm: React.FC<FactoryFormProps> = ({ 
     formData, setFormData, onSubmit, isUpdating, isUploading, onLogoUpload, onRemoveLogo 
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const { userData } = useData();
+    const { currentUser } = useAuth();
+    const [copied, setCopied] = useState(false);
+
+    const isAdmin = currentUser?.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
+
+    const handleCopyCode = () => {
+        if (userData?.factoryCode) {
+            navigator.clipboard.writeText(userData.factoryCode);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
     
     // Improved styling classes for consistent look
-    const sectionClass = "bg-white dark:bg-gray-800 p-6 md:p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 mb-6 transition-all hover:shadow-md";
+    const sectionClass = "bg-white dark:bg-gray-800 p-5 md:p-8 rounded-3xl md:rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 mb-6 transition-all hover:shadow-md";
     const groupClass = "space-y-6 mb-8";
     const groupTitleClass = "text-sm font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-4 border-b border-gray-100 dark:border-gray-700 pb-2 flex items-center gap-2";
     const inputContainerClass = "relative group";
@@ -38,9 +55,9 @@ export const FactoryForm: React.FC<FactoryFormProps> = ({
             </h2>
 
             {/* Logo Upload Section */}
-            <div className="flex flex-col items-center justify-center mb-12">
+            <div className="flex flex-col items-center justify-center mb-8">
                 <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                    <div className={`w-36 h-36 rounded-full border-4 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-gray-900 transition-all duration-300 ${formData.logoUrl ? 'border-blue-500 p-1 shadow-xl' : 'border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
+                    <div className={`w-32 h-32 md:w-36 md:h-36 rounded-full border-4 flex items-center justify-center overflow-hidden bg-gray-50 dark:bg-gray-900 transition-all duration-300 ${formData.logoUrl ? 'border-blue-500 p-1 shadow-xl' : 'border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-400 hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
                         {isUploading ? (
                             <div className="flex flex-col items-center gap-2">
                                 <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>

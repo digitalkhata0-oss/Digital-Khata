@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo, useEffect } from 'react';
+import { db } from '../firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
 
-type Language = 'bn' | 'en' | 'hi';
+type Language = 'bn' | 'en';
 
 interface Translations {
     [key: string]: {
@@ -10,7 +12,10 @@ interface Translations {
 
 const translations: Translations = {
     bn: {
+        app_name: 'ডিজিটাল খাতা',
+        digital_khata: 'ডিজিটাল খাতা',
         dashboard: 'ড্যাশবোর্ড',
+        quick_actions: 'কুইক অ্যাকশন',
         employee: 'কর্মচারী',
         memo: 'মেমো',
         accounts: 'হিসাব',
@@ -56,11 +61,30 @@ const translations: Translations = {
         no_data: 'কোন তথ্য নেই',
         net_balance: 'অবশিষ্ট',
         // Settings
-        settings_title: 'ক্যাশ মেমোর তথ্য',
+        settings_title: 'সেটিংস',
+        factory_settings: 'ফ্যাক্টরি সেটিংস',
+        light_mode: 'লাইট মোড',
+        dark_mode: 'ডার্ক মোড',
+        notif_on: 'নোটিফিকেশন চালু',
+        notif_off: 'নোটিফিকেশন বন্ধ',
+        bio_on: 'ফিংগারপ্রিন্ট চালু',
+        bio_off: 'ফিংগারপ্রিন্ট বন্ধ',
+        support_line: 'সাপোর্ট লাইন',
+        refer_earn: 'রেফার ও আয় করুন',
+        refer_desc: 'আপনার বন্ধুদের ইনভাইট করুন। আপনার রেফার করা ২ জন ইউজার সাবস্ক্রাইব করলে আপনি পাবেন ১ মাসের ফ্রি সাবস্ক্রিপশন!',
+        total_referral: 'মোট রেফারেল',
+        valid_referral: 'ভ্যালিড রেফারেল',
+        your_referral_code: 'আপনার রেফারেল কোড',
+        email: 'ইমেইল',
+        sub_status: 'সাবস্ক্রিপশন স্ট্যাটাস',
+        renew: 'রিনিউ করুন',
+        upgrade: 'আপগ্রেড করুন',
+        expire_date: 'মেয়াদ শেষ:',
         proprietor: 'প্রোপ্রাইটারের নাম',
         mobile: 'মোবাইল নম্বর',
         slogan: 'স্লোগান/ব্যবসার বর্ণনা',
         save_info: 'তথ্য সেভ করুন',
+        language: 'ভাষা পরিবর্তন',
         // ID Card & Portal
         id_card_title: 'আইডি কার্ড',
         scan_me: 'স্ক্যান মি',
@@ -88,10 +112,102 @@ const translations: Translations = {
         download_png: 'PNG ডাউনলোড',
         download_btn_pdf: 'PDF ডাউনলোড',
         see_more: 'আরও দেখুন',
+        home_page: 'হোম পেজ',
+        baki_khata: 'বাকি খাতা',
+        baki_khata_desc: 'আপনার বকেয়া হিসাব পরিচালনা করুন',
+        coming_soon: 'সার্ভিসটি শীঘ্রই আসছে...',
+        categories: 'ক্যাটাগরি',
+        about_us: 'আমাদের সম্পর্কে',
+        secured_by_short: 'সুরক্ষিত',
+        system_admin: 'সিস্টেম এডমিন',
+        user: 'ইউজার',
+        full_access: 'ফুল এক্সেস',
+        premium: 'প্রিমিয়াম',
+        free_trial: 'ফ্রি ট্রায়াল',
+        other_services: 'অন্যান্য সার্ভিস',
+        edit_profile: 'এডিট প্রোফাইল',
+        factory_code: 'ফ্যাক্টরি কোড',
+        business_info: 'ব্যবসায়িক তথ্য',
+        not_provided: 'প্রদান করা হয়নি',
+        subscription: 'সাবস্ক্রিপশন',
+        lifetime_access: 'Lifetime Access',
+        premium_plan: 'Premium Plan',
+        trial_period: 'Trial Period',
+        expired: 'Expired',
+        about_hero_desc: 'ক্ষুদ্র ও মাঝারি ব্যবসায়ীদের জন্য একটি পূর্ণাঙ্গ ডিজিটাল সমাধান। আপনার ব্যবসার হিসাব হোক আরও সহজ ও আধুনিক।',
+        our_mission: 'আমাদের লক্ষ্য',
+        our_mission_desc: 'ডিজিটাল খাতা-এর মূল উদ্দেশ্য হলো সনাতন পদ্ধতির হিসাব ব্যবস্থাকে ডিজিটালাইজ করা। বিশেষ করে জুতা উৎপাদনকারী কারখানা বা এই ধরণের প্রোডাকশন ভিত্তিক ব্যবসার সকল হিসাব (কর্মচারীর কাজ, দৈনিক খরচ, ক্যাশ মেমো) এক জায়গায় নিখুঁতভাবে সংরক্ষণ করা।',
+        contact_us: 'যোগাযোগ',
+        why_choose: 'কেন ডিজিটাল খাতা সেরা?',
+        cloud_backup: 'ক্লাউড ব্যাকআপ',
+        cloud_backup_desc: 'আপনার সকল তথ্য রিয়েল-টাইম ক্লাউড স্টোরেজে সুরক্ষিত থাকে।',
+        biometric_security: 'বায়োমেট্রিক নিরাপত্তা',
+        biometric_security_desc: 'ফিঙ্গারপ্রিন্ট ব্যবহার করে দ্রুত ও নিরাপদ লগইন সুবিধা।',
+        offline_access: 'অফলাইন সুবিধা',
+        offline_access_desc: 'ইন্টারনেট না থাকলেও হিসাব রাখা সম্ভব, যা পরে অটো সিঙ্ক হবে।',
+        digital_id: 'ডিজিটাল আইডি কার্ড',
+        digital_id_desc: 'কর্মচারীদের জন্য আধুনিক QR কোড যুক্ত আইডি কার্ড জেনারেশন।',
+        digital_transformation: 'ডিজিটাল রূপান্তর',
+        your_business: 'আপনার ব্যবসার',
+        auth_hero_desc: 'হিসাব-নিকাশ, কর্মচারী ব্যবস্থাপনা এবং ক্যাশ মেমো তৈরি করুন খুব সহজেই। ডিজিটাল খাতা - আপনার বিশ্বস্ত ডিজিটাল সহকারী।',
+        digital_khata_subtitle: 'আপনার বিশ্বস্ত ডিজিটাল সহকারী',
+        welcome: 'স্বাগতম!',
+        login_to_continue: 'এগিয়ে যেতে আপনার অ্যাকাউন্টে প্রবেশ করুন',
+        login: 'লগইন',
+        registration: 'রেজিস্ট্রেশন',
+        employee_login: 'কর্মচারী লগইন',
+        login_failed: 'লগইন ব্যর্থ হয়েছে।',
+        account_locked: 'অতিরিক্ত ভুল প্রচেষ্টার কারণে অ্যাকাউন্টটি সাময়িকভাবে লক করা হয়েছে। ১ মিনিট অপেক্ষা করুন।',
+        invalid_credentials: 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।',
+        bio_setup_first: 'প্রথমে পাসওয়ার্ড দিয়ে লগইন করে ফিংগারপ্রিন্ট চালু করুন।',
+        bio_failed: 'ফিঙ্গারপ্রিন্ট কাজ করেনি।',
+        bio_login_failed: 'বায়োমেট্রিক লগইন ব্যর্থ হয়েছে।',
+        password_reset_msg: 'পাসওয়ার্ড রিসেট ফিচারটি এখন পিএইচপি ব্যাকএন্ডে আপডেট করা হচ্ছে।',
+        your_email: 'আপনার ইমেইল',
+        password: 'পাসওয়ার্ড',
+        enable_fingerprint: 'ফিংগারপ্রিন্ট চালু করুন',
+        forgot_password: 'পাসওয়ার্ড ভুলে গেছেন?',
+        wait_seconds: 'অপেক্ষা করুন',
+        processing: 'প্রসেসিং...',
+        login_with_bio: 'ফিঙ্গারপ্রিন্ট দিয়ে লগইন',
+        bio_not_setup: 'ফিঙ্গারপ্রিন্ট সেটআপ করা নেই',
+        passwords_not_match: 'দুটি পাসওয়ার্ড মেলেনি।',
+        invalid_referral_code: 'রেফারেল কোডটি সঠিক নয়।',
+        referral_system_error: 'রেফারেল সিস্টেম এই মুহূর্তে কাজ করছে না। দয়া করে কোড ছাড়া চেষ্টা করুন।',
+        registration_success: 'রেজিস্ট্রেশন সফল!',
+        registration_failed: 'রেজিস্ট্রেশন করা যায়নি।',
+        email_in_use: 'এই ইমেইলটি আগে থেকেই ব্যবহৃত হচ্ছে।',
+        weak_password: 'পাসওয়ার্ডটি খুব দুর্বল। কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।',
+        factory_name: 'প্রতিষ্ঠানের নাম',
+        confirm_password: 'পাসওয়ার্ড নিশ্চিত করুন',
+        referral_code_optional: 'রেফারেল কোড (ঐচ্ছিক)',
+        register_btn: 'রেজিস্ট্রেশন করুন',
+        team_member: 'টিম মেম্বার',
+        login_portal: 'লগইন পোর্টাল',
+        employee_login_desc: 'আপনার পিন কোড, কিউআর কোড বা ফিঙ্গারপ্রিন্ট ব্যবহার করে দ্রুত আপনার অ্যাকাউন্টে প্রবেশ করুন এবং কাজ শুরু করুন।',
+        verify_identity: 'কাজে যোগ দিতে আপনার পরিচয় নিশ্চিত করুন',
+        verify_identity_desktop: 'আপনার পরিচয় নিশ্চিত করে কাজে যোগ দিন',
+        pin_code: 'পিন কোড',
+        qr_scan: 'QR স্ক্যান',
+        login_code: 'লগইন কোড',
+        enter: 'প্রবেশ করুন',
+        use_fingerprint: 'ফিঙ্গারপ্রিন্ট ব্যবহার করুন',
+        fast_login: 'ফাস্ট লগইন',
+        scan_id_qr: 'আইডি কার্ডের QR কোড স্ক্যান করুন',
+        back_to_admin: 'অ্যাডমিন লগইনে ফিরে যান',
+        enter_login_code: 'লগইন কোড প্রদান করুন।',
+        invalid_login_code: 'ভুল লগইন কোড! অনুগ্রহ করে যাচাই করুন।',
+        login_problem: 'লগইন সমস্যা। আবার চেষ্টা করুন।',
+        bio_mismatch_disabled: 'ফিঙ্গারপ্রিন্ট ম্যাচ করেনি বা ডিজেবল করা আছে।',
+        bio_mismatch: 'ফিঙ্গারপ্রিন্ট ম্যাচ করেনি।',
+        bio_problem_use_pin: 'বায়োমেট্রিক সমস্যা। পিন কোড ব্যবহার করুন।',
     },
     en: {
+        app_name: 'Digital Khata',
+        digital_khata: 'Digital Khata',
         dashboard: 'Dashboard',
-        employee: 'Employees',
+        quick_actions: 'Quick Actions',
+        employee: 'Employee',
         memo: 'Cash Memo',
         accounts: 'Accounts',
         settings: 'Settings',
@@ -136,11 +252,30 @@ const translations: Translations = {
         no_data: 'No Data',
         net_balance: 'Balance',
         // Settings
-        settings_title: 'Cash Memo Info',
+        settings_title: 'Settings',
+        factory_settings: 'Factory Settings',
+        light_mode: 'Light Mode',
+        dark_mode: 'Dark Mode',
+        notif_on: 'Enable Notifications',
+        notif_off: 'Disable Notifications',
+        bio_on: 'Enable Fingerprint',
+        bio_off: 'Disable Fingerprint',
+        support_line: 'Support Line',
+        refer_earn: 'Refer & Earn',
+        refer_desc: 'Invite your friends. If 2 users you refer subscribe, you get 1 month free subscription!',
+        total_referral: 'Total Referrals',
+        valid_referral: 'Valid Referrals',
+        your_referral_code: 'Your Referral Code',
+        email: 'Email',
+        sub_status: 'Subscription Status',
+        renew: 'Renew',
+        upgrade: 'Upgrade',
+        expire_date: 'Expires:',
         proprietor: 'Proprietor Name',
         mobile: 'Mobile Number',
         slogan: 'Slogan/Description',
         save_info: 'Save Info',
+        language: 'Change Language',
         // ID Card & Portal
         id_card_title: 'IDENTITY CARD',
         scan_me: 'SCAN ME',
@@ -168,86 +303,95 @@ const translations: Translations = {
         download_png: 'Download PNG',
         download_btn_pdf: 'Download PDF',
         see_more: 'See More',
-    },
-    hi: {
-        dashboard: 'डैशबोर्ड',
-        employee: 'कर्मचारी',
-        memo: 'मेमो',
-        accounts: 'खाते',
-        settings: 'सेटिंग्स',
-        logout: 'लॉग आउट',
-        online: 'ऑनलाइन',
-        offline: 'ऑफलाइन',
-        trial_msg: 'आपका परीक्षण',
-        days_left: 'दिन शेष',
-        upgrade_now: 'अभी अपग्रेड करें',
-        // Cash Memo
-        create_memo: 'मेमो बनाएं',
-        date: 'दिनांक',
-        customer_name: 'ग्राहक का नाम',
-        address: 'पता',
-        item_no: 'सं.',
-        article: 'आर्टिकल',
-        description: 'विवरण',
-        quantity: 'मात्रा',
-        rate: 'दर',
-        amount: 'राशि',
-        total: 'कुल',
-        advance: 'अग्रिम',
-        due: 'बकाया',
-        in_words: 'शब्दों में',
-        print: 'प्रिंट',
-        download_pdf: 'पीडीएफ डाउनलोड',
-        add_item: 'आइटम जोड़ें',
-        template_manage: 'टेम्पलेट प्रबंधित',
-        template_hide: 'टेम्पलेट छुपाएं',
-        save: 'सहेजें',
-        // Daily Accounts
-        income_accounts: 'आय खाते',
-        expense_accounts: 'व्यय खाते',
-        income: 'आय',
-        expense: 'व्यय',
-        add_more_items: 'और आइटम जोड़ें',
-        save_income: 'आय सहेजें',
-        save_expense: 'व्यय सहेजें',
-        from: 'से',
-        to: 'तक',
-        report_print: 'प्रिंट',
-        no_data: 'कोई डेटा नहीं',
-        net_balance: 'शेष राशि',
-        // Settings
-        settings_title: 'मेमो जानकारी',
-        proprietor: 'मालिक का नाम',
-        mobile: 'मोबाइल नंबर',
-        slogan: 'स्लोगन/विवरण',
-        save_info: 'जानकारी सहेजें',
-        // ID Card & Portal (Partial Hindi Support)
-        id_card_title: 'पहचान पत्र',
-        scan_me: 'स्कैन करें',
-        holder_sign: 'धारक',
-        authority_sign: 'प्राधिकरण',
-        secured_by: 'डिजिटल खाता द्वारा सुरक्षित',
-        id_no: 'आईडी नंबर',
-        issued: 'जारी',
-        blood: 'रक्त',
-        status: 'स्थिति',
-        active: 'सक्रिय',
-        view_id_card: 'आईडी कार्ड देखें',
-        download_report: 'रिपोर्ट डाउनलोड',
-        security_settings: 'सुरक्षा सेटिंग्स',
-        bio_login: 'फिंगरप्रिंट लॉगिन',
-        bio_active: 'वर्तमान में सक्रिय',
-        bio_inactive: 'सक्षम करें',
-        recent_work: 'हाल का काम',
-        total_work: 'कुल काम',
-        total_fitting: 'कुल फिटिंग',
-        payable: 'प्राप्य',
-        due_amount: 'देय',
-        work_list: 'कार्य सूची',
-        profile: 'प्रोफाइल',
-        download_png: 'PNG डाउनलोड',
-        download_btn_pdf: 'PDF डाउनलोड',
-        see_more: 'और देखें',
+        home_page: 'Home Page',
+        baki_khata: 'Baki Khata',
+        baki_khata_desc: 'Manage your due accounts',
+        coming_soon: 'Service is coming soon...',
+        categories: 'Categories',
+        about_us: 'About Us',
+        secured_by_short: 'Secured',
+        system_admin: 'System Admin',
+        user: 'User',
+        full_access: 'Full Access',
+        premium: 'Premium',
+        free_trial: 'Free Trial',
+        other_services: 'Other Services',
+        edit_profile: 'Edit Profile',
+        factory_code: 'Factory Code',
+        business_info: 'Business Info',
+        not_provided: 'Not Provided',
+        subscription: 'Subscription',
+        lifetime_access: 'Lifetime Access',
+        premium_plan: 'Premium Plan',
+        trial_period: 'Trial Period',
+        expired: 'Expired',
+        about_hero_desc: 'A complete digital solution for small and medium enterprises. Make your business accounting easier and more modern.',
+        our_mission: 'Our Mission',
+        our_mission_desc: 'The main goal of Digital Khata is to digitize traditional accounting systems. Specifically for shoe manufacturing factories or production-based businesses, keeping all records (employee work, daily expenses, cash memos) accurately in one place.',
+        contact_us: 'Contact Us',
+        why_choose: 'Why Choose Digital Khata?',
+        cloud_backup: 'Cloud Backup',
+        cloud_backup_desc: 'All your data is securely saved in real-time cloud storage.',
+        biometric_security: 'Biometric Security',
+        biometric_security_desc: 'Fast and secure login using fingerprint technology.',
+        offline_access: 'Offline Access',
+        offline_access_desc: 'Manage accounts without internet, auto-syncs when online.',
+        digital_id: 'Digital ID Cards',
+        digital_id_desc: 'Generate modern QR-coded ID cards for all employees.',
+        digital_transformation: 'Digital Transformation',
+        your_business: 'Your Business',
+        auth_hero_desc: 'Easily manage accounts, employees, and create cash memos. Digital Khata - your trusted digital assistant.',
+        digital_khata_subtitle: 'Your trusted digital assistant',
+        welcome: 'Welcome!',
+        login_to_continue: 'Log in to your account to continue',
+        login: 'Login',
+        registration: 'Registration',
+        employee_login: 'Employee Login',
+        login_failed: 'Login failed.',
+        account_locked: 'Account temporarily locked due to too many failed attempts. Please wait 1 minute.',
+        invalid_credentials: 'Invalid email or password.',
+        bio_setup_first: 'Please login with password first to enable fingerprint.',
+        bio_failed: 'Fingerprint did not work.',
+        bio_login_failed: 'Biometric login failed.',
+        password_reset_msg: 'Password reset feature is currently being updated in the PHP backend.',
+        your_email: 'Your Email',
+        password: 'Password',
+        enable_fingerprint: 'Enable Fingerprint',
+        forgot_password: 'Forgot Password?',
+        wait_seconds: 'Wait',
+        processing: 'Processing...',
+        login_with_bio: 'Login with Fingerprint',
+        bio_not_setup: 'Fingerprint not setup',
+        passwords_not_match: 'Passwords do not match.',
+        invalid_referral_code: 'Invalid referral code.',
+        referral_system_error: 'Referral system is not working right now. Please try without a code.',
+        registration_success: 'Registration successful!',
+        registration_failed: 'Registration failed.',
+        email_in_use: 'This email is already in use.',
+        weak_password: 'Password is too weak. Please enter at least 6 characters.',
+        factory_name: 'Factory Name',
+        confirm_password: 'Confirm Password',
+        referral_code_optional: 'Referral Code (Optional)',
+        register_btn: 'Register',
+        team_member: 'Team Member',
+        login_portal: 'Login Portal',
+        employee_login_desc: 'Quickly access your account and start working using your PIN code, QR code, or fingerprint.',
+        verify_identity: 'Verify your identity to join work',
+        verify_identity_desktop: 'Verify your identity and join work',
+        pin_code: 'PIN Code',
+        qr_scan: 'QR Scan',
+        login_code: 'Login Code',
+        enter: 'Enter',
+        use_fingerprint: 'Use Fingerprint',
+        fast_login: 'Fast Login',
+        scan_id_qr: 'Scan ID Card QR Code',
+        back_to_admin: 'Back to Admin Login',
+        enter_login_code: 'Please enter login code.',
+        invalid_login_code: 'Invalid login code! Please verify.',
+        login_problem: 'Login problem. Please try again.',
+        bio_mismatch_disabled: 'Fingerprint did not match or is disabled.',
+        bio_mismatch: 'Fingerprint did not match.',
+        bio_problem_use_pin: 'Biometric problem. Please use PIN code.',
     }
 };
 
@@ -259,6 +403,7 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useLanguage = () => {
     const context = useContext(LanguageContext);
     if (!context) {
@@ -267,27 +412,40 @@ export const useLanguage = () => {
     return context;
 };
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const [language, setLanguage] = useState<Language>('bn');
+export function LanguageProvider({ children }: { children: ReactNode }) {
+    const [language, setLanguage] = useState<Language>(() => {
+        const savedLang = localStorage.getItem('app_language') as Language;
+        return savedLang || 'bn';
+    });
+    const [customLabels, setCustomLabels] = useState<{ bn: Record<string, string>, en: Record<string, string> }>({ bn: {}, en: {} });
 
     useEffect(() => {
-        const savedLang = localStorage.getItem('app_language') as Language;
-        if (savedLang) {
-            setLanguage(savedLang);
-        }
+        const docRef = doc(db, 'settings', 'global');
+        const unsubscribe = onSnapshot(docRef, (docSnap) => {
+            if (docSnap.exists() && docSnap.data().customLabels) {
+                setCustomLabels(docSnap.data().customLabels);
+            }
+        }, (err) => {
+            console.error("Error listening to custom labels:", err);
+        });
+
+        return () => unsubscribe();
     }, []);
 
     const toggleLanguage = useCallback(() => {
         setLanguage(prev => {
-            const nextLang = prev === 'bn' ? 'en' : (prev === 'en' ? 'hi' : 'bn');
+            const nextLang = prev === 'bn' ? 'en' : 'bn';
             localStorage.setItem('app_language', nextLang);
             return nextLang;
         });
     }, []);
 
     const t = useCallback((key: string) => {
+        if (customLabels[language]?.[key]) {
+            return customLabels[language][key];
+        }
         return translations[language]?.[key] || key;
-    }, [language]);
+    }, [language, customLabels]);
 
     const value = useMemo(() => ({
         language, toggleLanguage, t
@@ -298,4 +456,4 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
             {children}
         </LanguageContext.Provider>
     );
-};
+}

@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { motion } from 'motion/react';
 
 interface GreetingProps {
     factoryName: string;
@@ -16,14 +17,18 @@ export const Greeting: React.FC<GreetingProps> = ({ factoryName, hour }) => {
     };
 
     return (
-        <div>
-            <div className="flex items-center gap-2 mb-1">
-                <span className="text-xl md:text-2xl animate-pulse">👋</span>
-                <span className="text-xs md:text-sm font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest transition-all duration-500">
+        <div className="space-y-2">
+            <motion.div 
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="flex items-center gap-2"
+            >
+                <span className="text-2xl animate-bounce">👋</span>
+                <span className="text-[10px] md:text-xs font-black text-white uppercase tracking-[0.2em] bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
                     {getGreeting()}
                 </span>
-            </div>
-            <h1 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white tracking-tight leading-tight">
+            </motion.div>
+            <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight font-display leading-tight drop-shadow-sm">
                 {factoryName || 'ডিজিটাল খাতা'}
             </h1>
         </div>

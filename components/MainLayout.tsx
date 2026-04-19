@@ -3,12 +3,14 @@ import React, { ReactNode, useState, useEffect } from 'react';
 import { useData } from '../contexts/DataContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSubscription } from '../hooks/useSubscription';
-import { signOut } from 'firebase/auth';
-import { auth } from '../services/firebase';
+import { useAuth } from '../contexts/AuthContext';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNav from './MobileNav';
 import { Breadcrumbs } from './ui/Breadcrumbs';
+// import { motion, AnimatePresence } from 'motion/react';
+import { useDynamicModules } from '../hooks/useDynamicModules';
+import * as Icons from 'lucide-react';
 
 interface MainLayoutProps {
     children: ReactNode;
@@ -19,7 +21,10 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children, navigate, currentPage }) => {
     const { t, language } = useLanguage();
     const { canAccessFeatures, isLoading, isExpired } = useSubscription();
+    const { logout } = useAuth();
     const [isSidebarOpen, setSidebarOpen] = useState(false);
+    const { modules } = useDynamicModules();
+    const { userData } = useData();
 
     useEffect(() => {
         if (!isLoading && isExpired && currentPage !== 'subscription' && currentPage !== 'profile' && currentPage !== 'about-us') {
@@ -29,7 +34,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, navigate, currentPage
 
     const handleLogout = async () => {
         try {
-            await signOut(auth);
+            await logout();
         } catch (error) {
             console.error("Logout failed", error);
         }
@@ -38,7 +43,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, navigate, currentPage
     const navItems = [
         { 
             id: 'service-hub', 
-            label: t('dashboard'), 
+            label: t('home_page'), 
             path: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /> 
         },
         { 
@@ -57,33 +62,56 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, navigate, currentPage
             path: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /> 
         },
         { 
+            id: 'baki-khata', 
+            label: t('baki_khata'), 
+            path: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /> 
+        },
+        { 
             id: 'settings', 
             label: t('settings'), 
             path: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /> 
         },
         { 
             id: 'categories', 
-            label: 'ক্যাটাগরি', 
+            label: t('categories'), 
             path: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5a2 2 0 012 2v5a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 01-2-2zm0 0v11m0-11h11m-11 0h.01" /> 
         },
+        ...modules
+            .filter(m => {
+                if (userData?.allowedModules) {
+                    return userData.allowedModules.includes(m.id);
+                }
+                return false; // Only show if explicitly allowed
+            })
+            .map(m => {
+                const IconComp = (Icons as any)[m.icon] || Icons.Box;
+                return {
+                    id: `dynamic-${m.id}`,
+                    label: m.name,
+                    path: <IconComp size={20} />
+                };
+            }),
         { 
             id: 'about-us', 
-            label: language === 'bn' ? 'আমাদের সম্পর্কে' : 'About Us', 
+            label: t('about_us'), 
             path: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /> 
         },
     ];
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                <p className="mt-4 text-blue-600 dark:text-blue-400 font-bold text-xs uppercase tracking-widest animate-pulse">লোড হচ্ছে...</p>
-            </div>
-        );
-    }
+    // Removed blocking loading screen to make login feel faster
+    // if (isLoading) {
+    //     return (
+    //         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+    //             <div 
+    //                 className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"
+    //             ></div>
+    //             <p className="mt-4 text-blue-600 dark:text-blue-400 font-bold text-xs uppercase tracking-widest animate-pulse">লোড হচ্ছে...</p>
+    //         </div>
+    //     );
+    // }
 
     return (
-        <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200 overflow-x-hidden font-hind">
+        <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-300 overflow-x-hidden font-sans">
             <Sidebar 
                 isOpen={isSidebarOpen} 
                 setIsOpen={setSidebarOpen} 
@@ -93,26 +121,33 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children, navigate, currentPage
                 canAccessFeatures={canAccessFeatures}
                 onLogout={handleLogout}
             />
-            {isSidebarOpen && (
-                <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-black/50 md:hidden backdrop-blur-sm"></div>
-            )}
+            <div>
+                {isSidebarOpen && (
+                    <div 
+                        onClick={() => setSidebarOpen(false)} 
+                        className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm md:hidden"
+                    ></div>
+                )}
+            </div>
             <main className="flex-1 md:ml-64 flex flex-col min-h-screen">
                 <Header onLogout={handleLogout} navigate={navigate} />
-                <div className="flex-1 p-4 md:p-6 w-full max-w-7xl mx-auto overflow-x-hidden">
+                <div className="flex-1 p-4 md:p-8 w-full max-w-7xl mx-auto overflow-x-hidden">
                     <Breadcrumbs currentPage={currentPage} navigate={navigate} />
-                    <div className="animate-fadeIn">
+                    <div 
+                        key={currentPage}
+                    >
                         {children}
                     </div>
                 </div>
-                <footer className="bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700 py-4 px-6 text-center mb-16 md:mb-0">
-                    <div className="flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2">
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                            &copy; {new Date().getFullYear()} <span className="font-semibold">ডিজিটাল খাতা</span>
+                <footer className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 py-6 px-4 md:px-8 text-center mb-16 md:mb-0">
+                    <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-4">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                            &copy; {new Date().getFullYear()} <span className="font-bold text-slate-900 dark:text-white">{t('app_name')}</span>
                         </p>
-                        <span className="hidden md:block text-gray-300 dark:text-gray-600">|</span>
-                        <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest flex items-center gap-1">
+                        <span className="hidden md:block text-slate-300 dark:text-slate-700">|</span>
+                        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] flex items-center gap-1.5">
                             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                            Security by Digital Khata
+                            {t('secured_by_short')}
                         </p>
                     </div>
                 </footer>

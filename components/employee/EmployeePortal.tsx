@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { db } from '../../firebase';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../../services/firebase';
 import { Employee, WorkRecord, UserData } from '../../types';
 import { PortalHeader } from './portal/PortalHeader';
 import { PortalHome } from './portal/PortalHome';
@@ -27,26 +27,25 @@ const EmployeePortal: React.FC<EmployeePortalProps> = ({ employeeId, onLogout })
         EmployeeBiometricService.isSupported().then(setIsBioSupported);
         const fetchData = async () => {
             try {
-                const empRef = doc(db, 'employees', employeeId);
-                const empSnap = await getDoc(empRef);
-
-                if (empSnap.exists()) {
-                    const empData = { id: empSnap.id, ...empSnap.data() } as Employee;
+                // Fetch employee data
+                const empDoc = await getDoc(doc(db, 'employees', employeeId));
+                if (empDoc.exists()) {
+                    const empData = { id: empDoc.id, ...empDoc.data() } as Employee;
                     setEmployee(empData);
 
-                    if (empData.uid) {
-                        const userRef = doc(db, 'users', empData.uid);
-                        const userSnap = await getDoc(userRef);
-                        if (userSnap.exists()) {
-                            setUserData(userSnap.data() as UserData);
-                        }
+                    // Fetch user data and work records in parallel
+                    const userPromise = empData.uid ? getDoc(doc(db, 'users', empData.uid)) : Promise.resolve(null);
+                    const recordsPromise = getDocs(query(collection(db, 'workRecords'), where('employeeId', '==', employeeId)));
+
+                    const [userDoc, recordsSnapshot] = await Promise.all([userPromise, recordsPromise]);
+
+                    if (userDoc && userDoc.exists()) {
+                        setUserData({ uid: userDoc.id, ...userDoc.data() } as UserData);
                     }
 
-                    const q = query(collection(db, 'workRecords'), where('employeeId', '==', employeeId));
-                    const querySnapshot = await getDocs(q);
-                    const records = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkRecord));
-                    // Sort Newest First
-                    records.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                    const records = recordsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as WorkRecord));
+                    
+                    records.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
                     setWorkRecords(records);
                 }
             } catch (err) {
@@ -82,12 +81,12 @@ const EmployeePortal: React.FC<EmployeePortalProps> = ({ employeeId, onLogout })
 
             <div className="max-w-md mx-auto p-4 space-y-6">
                 {/* Navigation Tabs */}
-                <div className="flex bg-white dark:bg-gray-800 p-1 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex bg-white dark:bg-gray-800 p-1 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-x-auto">
                     {(['home', 'history', 'profile'] as const).map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
-                            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all ${
+                            className={`flex-1 min-w-[80px] py-2 px-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg transition-all ${
                                 activeTab === tab 
                                 ? 'bg-blue-600 text-white shadow-md' 
                                 : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700'

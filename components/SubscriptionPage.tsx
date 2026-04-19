@@ -3,13 +3,17 @@ import React, { useState, useEffect } from 'react';
 import { useData } from '../contexts/DataContext';
 import { useSubscription } from '../hooks/useSubscription';
 import PricingPlans from './subscription/PricingPlans';
+import CustomPlanBuilder from './subscription/CustomPlanBuilder';
 import PaymentGateway from './subscription/PaymentGateway';
 import SubscriptionStatus from './subscription/SubscriptionStatus';
+import { useAppSettings } from '../hooks/useAppSettings';
 
 const SubscriptionPage: React.FC = () => {
     const { userData, startTrial } = useData();
     const { status, trialDaysLeft, subscriptionDaysLeft, isLoading } = useSubscription();
+    const { settings } = useAppSettings();
     const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+    const [selectedCustomPlan, setSelectedCustomPlan] = useState<any | null>(null);
     const [isActivatingTrial, setIsActivatingTrial] = useState(false);
     
     // State to toggle plans view manually (e.g. when user clicks "Upgrade" or "Renew")
@@ -73,23 +77,34 @@ const SubscriptionPage: React.FC = () => {
             </div>
 
             {/* Show Plans if: Not Active OR User requested to view plans OR Plans not selected yet */}
-            {(!hasActiveAccess || viewPlans) && !selectedPlanId && (
+            {(!hasActiveAccess || viewPlans) && !selectedPlanId && !selectedCustomPlan && (
                 <div className="mt-10" id="pricing-plans">
-                    <div className="text-center mb-8">
-                        <h2 className="text-2xl font-bold text-gray-800 dark:text-white">প্যাকেজসমূহ</h2>
-                        <p className="text-gray-500 text-sm">আপনার সুবিধামতো প্ল্যান বেছে নিন</p>
-                    </div>
-                    <PricingPlans onSelectPlan={setSelectedPlanId} />
+                    {settings.customPlanConfig?.isEnabled ? (
+                        <CustomPlanBuilder onSelectPlan={setSelectedCustomPlan} />
+                    ) : (
+                        <>
+                            <div className="text-center mb-8">
+                                <h2 className="text-2xl font-bold text-gray-800 dark:text-white">প্যাকেজসমূহ</h2>
+                                <p className="text-gray-500 text-sm">আপনার সুবিধামতো প্ল্যান বেছে নিন</p>
+                            </div>
+                            <PricingPlans onSelectPlan={setSelectedPlanId} />
+                        </>
+                    )}
                 </div>
             )}
 
             {/* Payment Gateway View */}
-            {selectedPlanId && (
+            {(selectedPlanId || selectedCustomPlan) && (
                 <PaymentGateway 
-                    planId={selectedPlanId} 
-                    onBack={() => setSelectedPlanId(null)}
+                    planId={selectedPlanId || 'custom'} 
+                    customPlanDetails={selectedCustomPlan}
+                    onBack={() => {
+                        setSelectedPlanId(null);
+                        setSelectedCustomPlan(null);
+                    }}
                     onSuccess={() => {
                         setSelectedPlanId(null);
+                        setSelectedCustomPlan(null);
                         setViewPlans(false);
                     }}
                 />

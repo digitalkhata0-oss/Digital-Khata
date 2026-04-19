@@ -1,4 +1,9 @@
-import { Timestamp } from 'firebase/firestore';
+export interface SystemAdmin {
+    email: string;
+    role: 'super_admin' | 'support_staff';
+    permissions: string[];
+    createdAt: string;
+}
 
 export interface IdCardTheme {
     headerColor: string;
@@ -13,8 +18,8 @@ export interface UserData {
     factoryCode?: string; 
     email: string;
     subscriptionStatus: 'trial' | 'active' | 'expired' | 'pending'; 
-    trialEndsAt: Timestamp;
-    subscriptionEndsAt: Timestamp | null;
+    trialEndsAt: string;
+    subscriptionEndsAt: string | null;
     proprietorName: string;
     proprietorMobile: string;
     slogan: string;
@@ -26,6 +31,22 @@ export interface UserData {
     nextMemoNo?: number; // Tracks the next available memo number
     preferredPaymentMethod?: 'bkash' | 'nagad' | 'rocket' | 'bank'; // User preferred payment method
     idCardTheme?: IdCardTheme;
+    referralCode?: string;
+    referredBy?: string | null;
+    balance?: number;
+    isBanned?: boolean;
+    allowedModules?: string[]; // For custom plans
+    maxEmployees?: number; // For custom plans
+}
+
+export interface ReferralReward {
+    id: string;
+    referrerUid: string;
+    referredUid: string;
+    referredName: string;
+    status: 'pending' | 'valid' | 'claimed' | 'rejected';
+    createdAt: string;
+    activatedAt?: string;
 }
 
 export interface Employee {
@@ -40,6 +61,8 @@ export interface Employee {
     signatureUrl?: string;
     bloodGroup?: string;
     mobile?: string;
+    role?: 'worker' | 'manager';
+    permissions?: string[];
 }
 
 export interface Category {
@@ -72,7 +95,7 @@ export interface WorkRecord {
     fittingRate: number;
     expense: number;
     status?: 'pending' | 'paid'; // New status field
-    createdAt?: Timestamp;
+    createdAt?: string;
 }
 
 export interface DailyRecord {
@@ -83,7 +106,7 @@ export interface DailyRecord {
     description: string; // Will store "Category Name - Note"
     amount: number;
     type: 'income' | 'expense';
-    createdAt: Timestamp;
+    createdAt: string;
 }
 
 export interface MemoItem {
@@ -115,18 +138,49 @@ export interface SavedMemo {
     total: number;
     advance: number;
     due: number;
-    createdAt: Timestamp;
+    createdAt: string;
 }
 
 export interface SubscriptionRequest {
     uid: string;
     factoryName: string;
     mobile: string;
-    plan: 'monthly' | 'yearly';
+    plan: 'monthly' | 'yearly' | 'custom' | string;
     method: 'bkash' | 'nagad' | 'rocket' | 'bank';
     amount: number;
     trxId: string;
     senderNumber: string;
     status: 'pending' | 'approved' | 'rejected';
-    createdAt: Timestamp;
+    createdAt: string;
+    customPlanDetails?: {
+        employeeCount: number;
+        selectedModules: string[];
+    };
+}
+
+export interface DynamicColumn {
+    id: string;
+    label: string;
+    type: 'text' | 'number' | 'date' | 'boolean';
+    required: boolean;
+    width?: 'small' | 'medium' | 'large' | 'full';
+}
+
+export interface DynamicModule {
+    id: string;
+    name: string;
+    icon: string;
+    isActive: boolean;
+    allowEmployees: boolean;
+    columns: DynamicColumn[];
+    createdAt: string;
+}
+
+export interface DynamicData {
+    id: string;
+    uid: string;
+    moduleId: string;
+    data: Record<string, any>;
+    createdAt: string;
+    createdBy: string; // 'admin' or employeeId
 }

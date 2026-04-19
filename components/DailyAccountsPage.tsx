@@ -6,6 +6,20 @@ import { printElement } from '../utils/printUtils';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getDailyReportHTML } from '../utils/reports/dailyReport';
 import { DailyCategoryModal } from './modals/DailyCategoryModal';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+    TrendingUp, 
+    TrendingDown, 
+    Wallet, 
+    Plus, 
+    Trash2, 
+    Download, 
+    Printer, 
+    Calendar, 
+    ChevronDown,
+    PlusCircle,
+    FileText
+} from 'lucide-react';
 
 const DailyAccountsPage: React.FC = () => {
     const { dailyRecords, addDailyRecordsBatch, deleteDailyRecord, userData, dailyCategories } = useData();
@@ -16,19 +30,19 @@ const DailyAccountsPage: React.FC = () => {
     
     const [activeTab, setActiveTab] = useState<'income' | 'expense'>('income'); 
     const [entryType, setEntryType] = useState<'income' | 'expense'>('income'); 
-    // State now holds categoryId and optional note instead of just description
     const [entries, setEntries] = useState([{ categoryId: '', note: '', amount: '' }]);
     const [isSaving, setIsSaving] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
-    // Filter categories based on current entry type
     const availableCategories = dailyCategories.filter(c => c.type === entryType);
 
     const recordsInRange = dailyRecords
         .filter(r => r.date >= startDate && r.date <= endDate)
         .sort((a, b) => {
             if (a.date !== b.date) return b.date.localeCompare(a.date);
-            return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+            const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return timeB - timeA;
         });
 
     const { totalIncome, totalExpense, netBalance } = recordsInRange.reduce((acc, rec) => {
@@ -49,12 +63,11 @@ const DailyAccountsPage: React.FC = () => {
 
     const handleEntryChange = (index: number, field: 'categoryId' | 'note' | 'amount', value: string) => {
         const newEntries = [...entries];
-        (newEntries[index] as any)[field] = value;
+        newEntries[index][field] = value;
         setEntries(newEntries);
     };
 
     const handleSaveRecords = async () => {
-        // Validation: Category ID is required, amount should be valid
         const validRecords = entries.filter(e => e.categoryId && parseFloat(e.amount) > 0);
         
         if (validRecords.length === 0) {
@@ -67,7 +80,6 @@ const DailyAccountsPage: React.FC = () => {
             const formattedRecords = validRecords.map(e => {
                 const category = dailyCategories.find(c => c.id === e.categoryId);
                 const categoryName = category ? category.name : 'Unknown';
-                // Combine Category Name and Note for the description field (Backward compatibility)
                 const finalDescription = e.note.trim() ? `${categoryName} - ${e.note.trim()}` : categoryName;
 
                 return {
@@ -92,13 +104,11 @@ const DailyAccountsPage: React.FC = () => {
     
     const formatNumber = (num: number) => {
         if (language === 'bn') return toBengaliNumber(num.toFixed(2));
-        if (language === 'hi') return toDevanagariNumber(num.toFixed(2));
         return num.toFixed(2);
     };
 
     const formatDate = (date: string) => {
         if (language === 'bn') return toBengaliNumber(date);
-        if (language === 'hi') return toDevanagariNumber(date);
         return date;
     };
 
@@ -117,208 +127,335 @@ const DailyAccountsPage: React.FC = () => {
     
     const activeList = recordsInRange.filter(r => r.type === activeTab);
 
+    const containerVariants = {
+        hidden: { opacity: 0 },
+        visible: {
+            opacity: 1,
+            transition: {
+                staggerChildren: 0.1
+            }
+        }
+    };
+
+    const itemVariants = {
+        hidden: { y: 20, opacity: 0 },
+        visible: { y: 0, opacity: 1 }
+    };
+
     return (
-        <div className="page space-y-6 pb-24 max-w-6xl mx-auto">
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+        <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="page space-y-6 md:space-y-8 pb-24 max-w-6xl mx-auto"
+        >
+            {/* Header Card */}
+            <motion.div 
+                variants={itemVariants}
+                className="bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-700 rounded-3xl md:rounded-[2.5rem] p-6 md:p-12 text-white shadow-2xl relative overflow-hidden"
+            >
+                <motion.div 
+                    animate={{ 
+                        scale: [1, 1.2, 1],
+                        rotate: [0, 90, 0]
+                    }}
+                    transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                    className="absolute top-0 right-0 w-96 h-96 bg-white opacity-10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"
+                ></motion.div>
+                <motion.div 
+                    animate={{ 
+                        scale: [1, 1.5, 1],
+                        rotate: [0, -90, 0]
+                    }}
+                    transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+                    className="absolute bottom-0 left-0 w-64 h-64 bg-blue-400 opacity-10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"
+                ></motion.div>
                 
-                <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                    <div>
-                        <p className="text-blue-100 text-base font-medium mb-1">{t('net_balance')}</p>
-                        <h2 className="text-5xl font-bold mb-1">{formatNumber(netBalance)} <span className="text-2xl font-normal opacity-70">৳</span></h2>
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md w-fit px-4 py-2 rounded-full border border-white/20">
+                            <Wallet size={18} className="text-blue-200" />
+                            <p className="text-blue-100 text-xs font-black uppercase tracking-[0.2em]">{t('net_balance')}</p>
+                        </div>
+                        <h2 className="text-4xl md:text-7xl font-black tracking-tighter font-display leading-none">
+                            {formatNumber(netBalance)} <span className="text-2xl md:text-3xl font-normal opacity-50">৳</span>
+                        </h2>
                     </div>
                     
-                    <div className="flex gap-4">
-                        <div className="flex-1 bg-white/20 backdrop-blur-md rounded-2xl p-4 border border-white/10">
-                            <div className="flex items-center gap-2 mb-2">
-                                <div className="w-6 h-6 rounded-full bg-green-400 flex items-center justify-center">
-                                    <svg className="w-3.5 h-3.5 text-green-900" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 14l-7 7m0 0l-7-7m7 7V3" transform="rotate(180 12 12)" /></svg>
+                    <div className="grid grid-cols-2 gap-3 md:gap-4">
+                        <motion.div 
+                            whileHover={{ y: -5, scale: 1.02 }}
+                            className="bg-white/10 backdrop-blur-xl rounded-2xl md:rounded-[2rem] p-4 md:p-6 border border-white/20 shadow-inner group hover:bg-white/20 transition-all duration-500"
+                        >
+                            <div className="flex items-center gap-2 md:gap-3 mb-3 md:mb-4">
+                                <div className="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-emerald-400/20 flex items-center justify-center text-emerald-400 shadow-lg">
+                                    <TrendingUp size={16} className="md:w-5 md:h-5" />
                                 </div>
-                                <span className="text-sm font-bold text-blue-50">{t('income')}</span>
+                                <span className="text-[10px] font-black text-blue-100 uppercase tracking-widest">{t('income')}</span>
                             </div>
-                            <p className="text-2xl font-bold truncate">{formatNumber(totalIncome)}</p>
-                        </div>
-                        <div className="flex-1 bg-white/20 backdrop-blur-md rounded-2xl p-4 border border-white/10">
-                             <div className="flex items-center gap-2 mb-2">
-                                <div className="w-6 h-6 rounded-full bg-red-400 flex items-center justify-center">
-                                    <svg className="w-3.5 h-3.5 text-red-900" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
+                            <p className="text-xl md:text-3xl font-black truncate font-display">{formatNumber(totalIncome)}</p>
+                        </motion.div>
+                        <motion.div 
+                            whileHover={{ y: -5, scale: 1.02 }}
+                            className="bg-white/10 backdrop-blur-xl rounded-2xl md:rounded-[2rem] p-4 md:p-6 border border-white/20 shadow-inner group hover:bg-white/20 transition-all duration-500"
+                        >
+                             <div className="flex items-center gap-2 md:gap-3 mb-3 md:mb-4">
+                                <div className="w-8 h-8 md:w-10 md:h-10 rounded-xl md:rounded-2xl bg-rose-400/20 flex items-center justify-center text-rose-400 shadow-lg">
+                                    <TrendingDown size={16} className="md:w-5 md:h-5" />
                                 </div>
-                                <span className="text-sm font-bold text-blue-50">{t('expense')}</span>
+                                <span className="text-[10px] font-black text-blue-100 uppercase tracking-widest">{t('expense')}</span>
                             </div>
-                            <p className="text-2xl font-bold truncate">{formatNumber(totalExpense)}</p>
-                        </div>
+                            <p className="text-xl md:text-3xl font-black truncate font-display">{formatNumber(totalExpense)}</p>
+                        </motion.div>
                     </div>
                 </div>
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 h-fit">
-                    <div className="flex bg-gray-100 dark:bg-gray-700 rounded-full p-1.5 mb-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
+                {/* Entry Form */}
+                <motion.div 
+                    variants={itemVariants}
+                    className="bg-white dark:bg-slate-900 p-5 md:p-8 rounded-3xl md:rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-800 h-fit"
+                >
+                    <div className="flex bg-slate-100 dark:bg-slate-800 rounded-2xl p-1.5 mb-8">
                         <button 
                             onClick={() => { setEntryType('income'); setEntries([{ categoryId: '', note: '', amount: '' }]); }}
-                            className={`flex-1 py-2.5 rounded-full text-sm font-bold transition-all ${entryType === 'income' ? 'bg-green-600 text-white shadow-md' : 'text-gray-500 dark:text-gray-300'}`}
+                            className={`flex-1 py-3.5 rounded-xl text-sm font-black uppercase tracking-widest transition-all ${entryType === 'income' ? 'bg-emerald-600 text-white shadow-xl shadow-emerald-500/20' : 'text-slate-500 dark:text-slate-400'}`}
                         >
                             {t('income')}
                         </button>
                         <button 
                             onClick={() => { setEntryType('expense'); setEntries([{ categoryId: '', note: '', amount: '' }]); }}
-                            className={`flex-1 py-2.5 rounded-full text-sm font-bold transition-all ${entryType === 'expense' ? 'bg-red-600 text-white shadow-md' : 'text-gray-500 dark:text-gray-300'}`}
+                            className={`flex-1 py-3.5 rounded-xl text-sm font-black uppercase tracking-widest transition-all ${entryType === 'expense' ? 'bg-rose-600 text-white shadow-xl shadow-rose-500/20' : 'text-slate-500 dark:text-slate-400'}`}
                         >
                             {t('expense')}
                         </button>
                     </div>
 
-                    <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
+                    <div className="flex justify-between items-center mb-6">
+                        <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em]">
                             {entryType === 'income' ? 'আয়ের' : 'ব্যয়ের'} বিবরণ যোগ করুন
                         </h3>
-                        <button 
+                        <motion.button 
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
                             onClick={() => setIsCategoryModalOpen(true)}
-                            className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-lg border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors"
+                            className="flex items-center gap-2 text-[10px] font-black text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-4 py-2 rounded-full border border-blue-100 dark:border-blue-800 transition-all uppercase tracking-widest"
                         >
-                            + ক্যাটাগরি তৈরি
-                        </button>
+                            <PlusCircle size={14} />
+                            ক্যাটাগরি
+                        </motion.button>
                     </div>
 
-                    <div className="space-y-4">
-                        {entries.map((entry, index) => (
-                            <div key={index} className="flex flex-col gap-2 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-700">
-                                <div className="flex gap-2">
-                                    <div className="flex-[2] relative">
-                                        <select 
-                                            value={entry.categoryId}
-                                            onChange={e => handleEntryChange(index, 'categoryId', e.target.value)}
-                                            className="w-full p-3.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl text-base focus:ring-2 focus:ring-blue-500 focus:outline-none dark:text-white appearance-none"
-                                        >
-                                            <option value="" disabled>ক্যাটাগরি সিলেক্ট করুন</option>
-                                            {availableCategories.map(cat => (
-                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                            ))}
-                                        </select>
-                                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                                            <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+                    <div className="space-y-5">
+                        <AnimatePresence mode="popLayout">
+                            {entries.map((entry, index) => (
+                                <motion.div 
+                                    key={index}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, scale: 0.95 }}
+                                    className="flex flex-col gap-3 p-5 bg-slate-50 dark:bg-slate-800/50 rounded-[2rem] border border-slate-100 dark:border-slate-800 group"
+                                >
+                                    <div className="flex gap-3">
+                                        <div className="flex-[2] relative">
+                                            <select 
+                                                value={entry.categoryId}
+                                                onChange={e => handleEntryChange(index, 'categoryId', e.target.value)}
+                                                className="w-full p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none dark:text-white appearance-none transition-all"
+                                            >
+                                                <option value="" disabled>ক্যাটাগরি সিলেক্ট করুন</option>
+                                                {availableCategories.map(cat => (
+                                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                                ))}
+                                            </select>
+                                            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                                                <ChevronDown size={18} />
+                                            </div>
+                                        </div>
+                                        <div className="flex-1 min-w-[120px]">
+                                            <input 
+                                                type="number" 
+                                                inputMode="decimal"
+                                                placeholder="৳ 0.00"
+                                                value={entry.amount}
+                                                onChange={e => handleEntryChange(index, 'amount', e.target.value)}
+                                                className="w-full p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-lg font-black text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none text-center font-display transition-all"
+                                            />
                                         </div>
                                     </div>
-                                    <div className="flex-1 min-w-[100px]">
+                                    <div className="flex gap-3">
                                         <input 
-                                            type="number" 
-                                            inputMode="decimal"
-                                            placeholder="৳ 0.00"
-                                            value={entry.amount}
-                                            onChange={e => handleEntryChange(index, 'amount', e.target.value)}
-                                            className="w-full p-3.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl text-lg font-bold text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none text-center"
+                                            type="text" 
+                                            placeholder="নোট / বিস্তারিত (অপশনাল)"
+                                            value={entry.note}
+                                            onChange={e => handleEntryChange(index, 'note', e.target.value)}
+                                            className="flex-[3] p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none dark:text-white transition-all"
                                         />
+                                        {entries.length > 1 && (
+                                            <motion.button 
+                                                whileHover={{ scale: 1.1 }}
+                                                whileTap={{ scale: 0.9 }}
+                                                onClick={() => handleRemoveRow(index)} 
+                                                className="p-3.5 bg-rose-50 text-rose-500 rounded-2xl border border-rose-100 hover:bg-rose-100 transition-colors flex-shrink-0"
+                                            >
+                                                <Trash2 size={18} />
+                                            </motion.button>
+                                        )}
                                     </div>
-                                </div>
-                                <div className="flex gap-2">
-                                    <input 
-                                        type="text" 
-                                        placeholder="নোট / বিস্তারিত (অপশনাল)"
-                                        value={entry.note}
-                                        onChange={e => handleEntryChange(index, 'note', e.target.value)}
-                                        className="flex-[3] p-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none dark:text-white"
-                                    />
-                                    {entries.length > 1 && (
-                                        <button onClick={() => handleRemoveRow(index)} className="px-3 bg-red-50 text-red-500 rounded-xl border border-red-100 hover:bg-red-100 transition-colors flex-shrink-0">
-                                            &times;
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
                         
-                        <div className="flex gap-3 pt-2">
-                            <button onClick={handleAddRow} className="px-5 py-3 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-xl font-bold text-xl active:bg-gray-200 transition-colors hover:bg-gray-200 dark:hover:bg-gray-600 tooltip" title="আরও যোগ করুন">+</button>
-                            <button 
+                        <div className="flex gap-4 pt-4">
+                            <motion.button 
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                onClick={handleAddRow} 
+                                className="w-14 h-14 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-2xl font-black text-2xl flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-all shadow-inner"
+                            >
+                                <Plus size={24} />
+                            </motion.button>
+                            <motion.button 
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
                                 onClick={handleSaveRecords} 
                                 disabled={isSaving}
-                                className={`flex-1 py-3 text-white rounded-xl font-bold text-base shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2 ${entryType === 'income' ? 'bg-green-600 shadow-green-500/30 hover:bg-green-700' : 'bg-red-600 shadow-red-500/30 hover:bg-red-700'} disabled:opacity-70 disabled:cursor-not-allowed`}
+                                className={`flex-1 py-4 text-white rounded-2xl font-black text-sm uppercase tracking-[0.2em] shadow-xl transition-all flex items-center justify-center gap-3 ${entryType === 'income' ? 'bg-emerald-600 shadow-emerald-500/20 hover:bg-emerald-700' : 'bg-rose-600 shadow-rose-500/20 hover:bg-rose-700'} disabled:opacity-70 disabled:cursor-not-allowed`}
                             >
-                                {isSaving ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> সেভ হচ্ছে...</> : (entryType === 'income' ? t('save_income') : t('save_expense'))}
-                            </button>
+                                {isSaving ? (
+                                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                                ) : (
+                                    entryType === 'income' ? t('save_income') : t('save_expense')
+                                )}
+                            </motion.button>
                         </div>
                     </div>
-                </div>
+                </motion.div>
 
-                <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden flex flex-col h-[500px] lg:h-auto">
-                     <div className="flex flex-col sm:flex-row justify-between items-center p-5 border-b border-gray-100 dark:border-gray-700 gap-3 bg-gray-50 dark:bg-gray-800/50">
-                        <h3 className="text-lg font-bold text-gray-800 dark:text-gray-200">লেনদেনের তালিকা</h3>
-                        <div className="flex items-center gap-2 text-sm bg-white dark:bg-gray-900 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
-                            <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); if(e.target.value > endDate) setEndDate(e.target.value); }} className="p-1 bg-transparent outline-none w-28 text-center" />
-                            <span className="text-gray-400">-</span>
-                            <input type="date" value={endDate} min={startDate} onChange={e => setEndDate(e.target.value)} className="p-1 bg-transparent outline-none w-28 text-center" />
+                {/* Transaction List */}
+                <motion.div 
+                    variants={itemVariants}
+                    className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col h-[600px] lg:h-auto"
+                >
+                     <div className="flex flex-col sm:flex-row justify-between items-center p-5 md:p-6 border-b border-slate-100 dark:border-slate-800 gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-inner">
+                                <FileText size={20} />
+                            </div>
+                            <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight font-display">লেনদেনের তালিকা</h3>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-1 md:gap-2 text-[10px] font-black bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner w-full sm:w-auto">
+                            <Calendar size={14} className="text-slate-400 hidden sm:block ml-2" />
+                            <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); if(e.target.value > endDate) setEndDate(e.target.value); }} className="p-1 bg-transparent outline-none w-24 md:w-28 text-center uppercase tracking-widest" />
+                            <span className="text-slate-300">/</span>
+                            <input type="date" value={endDate} min={startDate} onChange={e => setEndDate(e.target.value)} className="p-1 bg-transparent outline-none w-24 md:w-28 text-center uppercase tracking-widest" />
                         </div>
                      </div>
 
-                     <div className="flex border-b border-gray-200 dark:border-gray-700">
+                     <div className="flex border-b border-slate-100 dark:border-slate-800 p-2 bg-slate-50/30 dark:bg-slate-900/30">
                         <button 
                             onClick={() => setActiveTab('income')}
-                            className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'income' ? 'border-green-500 text-green-600 bg-green-50/50 dark:bg-green-900/10' : 'border-transparent text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}
+                            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all ${activeTab === 'income' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 shadow-sm' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                         >
                             {t('income')} ({recordsInRange.filter(r=>r.type==='income').length})
                         </button>
                         <button 
                             onClick={() => setActiveTab('expense')}
-                            className={`flex-1 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'expense' ? 'border-red-500 text-red-600 bg-red-50/50 dark:bg-green-900/10' : 'border-transparent text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}
+                            className={`flex-1 py-3 text-[10px] font-black uppercase tracking-[0.2em] rounded-xl transition-all ${activeTab === 'expense' ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/20 shadow-sm' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                         >
                             {t('expense')} ({recordsInRange.filter(r=>r.type==='expense').length})
                         </button>
                      </div>
 
-                     <div className="p-3 space-y-2 overflow-y-auto flex-1">
-                        {activeList.length === 0 ? (
-                            <div className="h-full flex flex-col items-center justify-center text-gray-400">
-                                <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mb-3">
-                                    <svg className="w-8 h-8 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
-                                </div>
-                                <p>{t('no_data')}</p>
-                            </div>
-                        ) : (
-                            activeList.map((rec) => (
-                                <div key={rec.id} className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 flex justify-between items-center gap-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors group">
-                                    <div className="flex items-center gap-4 overflow-hidden">
-                                        <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center ${rec.type === 'income' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}`}>
-                                            {rec.type === 'income' ? 
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 11l5-5m0 0l5 5m-5-5v12" /></svg> :
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 13l-5 5m0 0l-5-5m5 5V6" /></svg>
-                                            }
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="font-bold text-gray-800 dark:text-gray-200 text-sm break-words">{rec.description}</p>
-                                            <p className="text-xs text-gray-400 mt-0.5">{formatDate(rec.date)}</p>
-                                        </div>
+                     <div className="p-6 space-y-3 overflow-y-auto flex-1 no-scrollbar">
+                        <AnimatePresence mode="popLayout">
+                            {activeList.length === 0 ? (
+                                <motion.div 
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    className="h-full flex flex-col items-center justify-center text-slate-400 space-y-4"
+                                >
+                                    <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-[2rem] flex items-center justify-center shadow-inner">
+                                        <Wallet size={32} className="text-slate-200 dark:text-slate-700" />
                                     </div>
-                                    <div className="text-right flex-shrink-0 flex flex-col items-end">
-                                        <p className={`font-bold text-base ${rec.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
-                                            {rec.type === 'income' ? '+' : '-'}{formatNumber(rec.amount)}
-                                        </p>
-                                        <button onClick={() => deleteDailyRecord(rec.id)} className="text-xs text-red-400 mt-1 opacity-0 group-hover:opacity-100 transition-opacity hover:underline">ডিলিট</button>
-                                    </div>
-                                </div>
-                            ))
-                        )}
+                                    <p className="text-sm font-bold uppercase tracking-widest">{t('no_data')}</p>
+                                </motion.div>
+                            ) : (
+                                activeList.map((rec) => (
+                                    <motion.div 
+                                        key={rec.id}
+                                        layout
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, scale: 0.95 }}
+                                        className="bg-white dark:bg-slate-900 p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 flex justify-between items-center gap-4 hover:shadow-lg hover:border-blue-100 dark:hover:border-blue-900/30 transition-all group"
+                                    >
+                                        <div className="flex items-center gap-5 overflow-hidden">
+                                            <div className={`w-12 h-12 rounded-2xl flex-shrink-0 flex items-center justify-center shadow-inner ${rec.type === 'income' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20' : 'bg-rose-50 text-rose-600 dark:bg-rose-900/20'}`}>
+                                                {rec.type === 'income' ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-slate-900 dark:text-white text-sm break-words tracking-tight">{rec.description}</p>
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">{formatDate(rec.date)}</p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right flex-shrink-0 flex flex-col items-end">
+                                            <p className={`font-black text-lg font-display ${rec.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                                {rec.type === 'income' ? '+' : '-'}{formatNumber(rec.amount)}
+                                            </p>
+                                            <motion.button 
+                                                whileHover={{ scale: 1.1 }}
+                                                whileTap={{ scale: 0.9 }}
+                                                onClick={() => {
+                                                    if (window.confirm('আপনি কি নিশ্চিত যে এই রেকর্ডটি মুছতে চান?')) {
+                                                        deleteDailyRecord(rec.id);
+                                                    }
+                                                }} 
+                                                className="p-2 text-rose-400 opacity-0 group-hover:opacity-100 transition-all hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg"
+                                            >
+                                                <Trash2 size={14} />
+                                            </motion.button>
+                                        </div>
+                                    </motion.div>
+                                ))
+                            )}
+                        </AnimatePresence>
                      </div>
-                </div>
+                </motion.div>
             </div>
 
-             <div className="grid grid-cols-2 gap-6 mt-6">
-                <button onClick={() => generateDailyReportPDF(startDate, endDate, userData?.factoryName || 'Digital Khata')} className="py-4 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded-xl font-bold text-base border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors flex items-center justify-center gap-2">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+             <motion.div 
+                variants={itemVariants}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 mt-6 md:mt-8"
+            >
+                <motion.button 
+                    whileHover={{ y: -4, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => generateDailyReportPDF(startDate, endDate)} 
+                    className="py-4 md:py-5 bg-blue-600 text-white rounded-2xl md:rounded-[2rem] font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-2 md:gap-3"
+                >
+                    <Download size={18} className="md:w-5 md:h-5" />
                     PDF ডাউনলোড
-                </button>
-                <button onClick={() => printElement('daily-report-preview-container', `Report`)} className="py-4 bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200 rounded-xl font-bold text-base border border-gray-200 dark:border-gray-600 hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                </motion.button>
+                <motion.button 
+                    whileHover={{ y: -4, scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => printElement('daily-report-preview-container', `Report`)} 
+                    className="py-4 md:py-5 bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-2xl md:rounded-[2rem] font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl hover:bg-slate-800 dark:hover:bg-slate-100 transition-all flex items-center justify-center gap-2 md:gap-3"
+                >
+                    <Printer size={18} className="md:w-5 md:h-5" />
                     প্রিন্ট
-                </button>
-             </div>
+                </motion.button>
+             </motion.div>
 
              {isCategoryModalOpen && (
                  <DailyCategoryModal 
-                    type={entryType} 
                     onClose={() => setIsCategoryModalOpen(false)} 
+                    type={entryType}
                  />
              )}
-        </div>
+        </motion.div>
     );
 };
 

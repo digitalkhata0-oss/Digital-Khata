@@ -15,7 +15,7 @@ interface SystemPreferencesProps {
 export const SystemPreferences: React.FC<SystemPreferencesProps> = ({
     theme, toggleTheme, notificationsEnabled, isNotifProcessing, onToggleNotification, bioSupported, bioEnabled, onToggleBio
 }) => {
-    const sectionClass = "bg-white dark:bg-gray-800 p-6 md:p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 mb-6";
+    const sectionClass = "bg-white dark:bg-gray-800 p-5 md:p-8 rounded-3xl md:rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 mb-6";
 
     return (
         <div className={sectionClass}>

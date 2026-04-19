@@ -5,11 +5,12 @@ import { useAppSettings } from '../../hooks/useAppSettings';
 
 interface PaymentGatewayProps {
     planId: string;
+    customPlanDetails?: any;
     onBack: () => void;
     onSuccess: () => void;
 }
 
-const PaymentGateway: React.FC<PaymentGatewayProps> = ({ planId, onBack, onSuccess }) => {
+const PaymentGateway: React.FC<PaymentGatewayProps> = ({ planId, customPlanDetails, onBack, onSuccess }) => {
     const { submitSubscriptionRequest, handleSubscription, userData } = useData();
     const { settings, loading } = useAppSettings();
     const [mode, setMode] = useState<'online' | 'manual'>('manual');
@@ -20,7 +21,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ planId, onBack, onSucce
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
 
-    const plan = settings.plans?.find(p => p.id === planId);
+    const plan = customPlanDetails || settings.plans?.find(p => p.id === planId);
     const amount = plan?.price || 0;
     const isGatewayEnabled = settings.gatewayConfig?.isEnabled || false;
 
@@ -107,6 +108,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ planId, onBack, onSucce
                 amount,
                 trxId: trxId.toUpperCase(),
                 senderNumber,
+                customPlanDetails: customPlanDetails ? customPlanDetails.customDetails : undefined
             });
             onSuccess();
         } catch (err) {

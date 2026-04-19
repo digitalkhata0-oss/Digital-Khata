@@ -1,18 +1,19 @@
 import React, { useState, useEffect, Suspense, lazy, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
+import { collection, query, where, onSnapshot, orderBy, Timestamp } from 'firebase/firestore';
+import { db } from '../firebase';
 import MainLayout from './MainLayout';
 import AuthPage from './AuthPage';
-// ToastContainer removed to disable auto-popup
 import EmployeePortal from './employee/EmployeePortal'; 
-import { db } from '../services/firebase';
 import { onMessageListener } from '../services/notificationService';
 import AdminControlApp from './admin/AdminControlApp';
-import { doc, onSnapshot } from 'firebase/firestore';
 import { useSubscription } from '../hooks/useSubscription';
+import { useDynamicModules } from '../hooks/useDynamicModules';
+import DynamicModulePage from './dynamic/DynamicModulePage';
 
 // Lazy loaded pages
-const ServiceHub = lazy(() => import('./ServiceHub'));
+const Dashboard = lazy(() => import('./Dashboard'));
 const EmployeeLayout = lazy(() => import('./employee/EmployeeLayout'));
 const CashMemoPage = lazy(() => import('./CashMemoPage'));
 const MemoHistoryPage = lazy(() => import('./MemoHistoryPage'));
@@ -22,6 +23,7 @@ const SubscriptionPage = lazy(() => import('./SubscriptionPage'));
 const CategoriesPage = lazy(() => import('./employee/CategoriesPage'));
 const ProfilePage = lazy(() => import('./ProfilePage'));
 const AboutUsPage = lazy(() => import('./AboutUsPage'));
+const BakiKhata = lazy(() => import('./BakiKhata'));
 
 const SUPER_ADMIN_EMAIL = "digitalkhata0@gmail.com"; 
 
@@ -36,66 +38,96 @@ const GlobalLoading = ({ message = "সিস্টেম চালু হচ্
 export const AppContent: React.FC = () => {
     const { currentUser, loading: authLoading, logout } = useAuth();
     const { notify } = useNotification();
-    const [currentPage, setCurrentPage] = useState('employee-management');
+    const [currentPage, setCurrentPage] = useState('service-hub');
     const [pageParam, setPageParam] = useState<string | null>(null);
     const [employeePortalId, setEmployeePortalId] = useState<string | null>(localStorage.getItem('employeePortalId'));
+    const lastNotifiedAt = useRef<number>(Date.now());
 
     // Clear employee portal ID if logged in as admin
     useEffect(() => {
         if (currentUser && !currentUser.isAnonymous && employeePortalId) {
             localStorage.removeItem('employeePortalId');
-            setEmployeePortalId(null);
+            // Use setTimeout to avoid synchronous setState inside useEffect
+            setTimeout(() => setEmployeePortalId(null), 0);
         }
     }, [currentUser, employeePortalId]);
+
+    // Firestore Notifications Listener
+    useEffect(() => {
+        if (!currentUser) return;
+
+        // Skip listening for super admin to prevent endless loop or clutter
+        if (currentUser.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) return;
+
+        // Create a time threshold to avoid fetching old notifications. We only want new ones.
+        const oneHourAgo = new Date();
+        oneHourAgo.setHours(oneHourAgo.getHours() - 1);
+        
+        const qGlobals = query(collection(db, 'notifications'), where('targetUid', '==', null));
+        const qTargeted = query(collection(db, 'notifications'), where('targetUid', '==', currentUser.uid));
+
+        const handleSnapshot = (snapshot: any) => {
+            snapshot.docChanges().forEach((change: any) => {
+                if (change.type === 'added') {
+                    const data = change.doc.data();
+                    
+                    // Only show notifications created after the app loaded or specifically new ones
+                    const createdAt = data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now();
+                    if (createdAt > lastNotifiedAt.current) {
+                        notify(`${data.title}\n${data.body}`, 'info');
+                    }
+                }
+            });
+        };
+
+        const unsubscribeGlobals = onSnapshot(qGlobals, handleSnapshot, (err) => console.log('Notification Error', err));
+        const unsubscribeTargeted = onSnapshot(qTargeted, handleSnapshot, (err) => console.log('Notification Error', err));
+
+        return () => {
+            unsubscribeGlobals();
+            unsubscribeTargeted();
+        };
+    }, [currentUser, notify]);
+
+    const { modules } = useDynamicModules();
 
     // useSubscription uses useData internally. Since AppContent is wrapped by DataProvider in App.tsx, this is safe.
     const subscription = useSubscription();
     const prevSubscriptionStatusRef = useRef(subscription.status);
 
-    const navigate = (page: string, param: string | null = null) => {
+    const navigate = React.useCallback((page: string, param: string | null = null) => {
         setCurrentPage(page);
         setPageParam(param);
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+    }, []);
 
     useEffect(() => {
-        onMessageListener().then((payload: any) => {
-            const title = payload?.notification?.title || 'নতুন আপডেট';
-            const body = payload?.notification?.body || '';
+        // Continuous listener
+        const unsubscribe = onMessageListener((payload: unknown) => {
+            const data = payload as { notification?: { title?: string; body?: string } };
+            const title = data?.notification?.title || 'নতুন আপডেট';
+            const body = data?.notification?.body || '';
             notify(`${title}\n${body}`, 'info');
-        }).catch(err => console.debug('FCM listener failed:', err));
+        });
+        
+        return () => {
+            if (unsubscribe && typeof unsubscribe === 'function') {
+                unsubscribe();
+            }
+        };
     }, [notify]);
 
+    // Request notification permission / token when user logs in
     useEffect(() => {
-        if (!currentUser) return;
-        const unsubGlobal = onSnapshot(doc(db, "systemConfig", "global"), (snap) => {
-            if (snap.exists()) {
-                const data = snap.data();
-                const lastBroadcast = data.lastBroadcast;
-                
-                if (lastBroadcast && lastBroadcast.id) {
-                    // Load seen IDs from local storage (Array)
-                    const seenIds = JSON.parse(localStorage.getItem('seen_broadcast_ids') || '[]');
-                    
-                    // Check if this specific broadcast ID has been seen before
-                    if (!seenIds.includes(lastBroadcast.id)) {
-                        const title = lastBroadcast.title || 'এডমিন নোটিফিকেশন';
-                        const body = lastBroadcast.body || '';
-                        
-                        notify(`${title}\n${body}`, 'info');
-                        
-                        // Add new ID to seen list and save
-                        const newSeenIds = [...seenIds, lastBroadcast.id];
-                        // Optional: Limit array size to prevent storage bloat (keep last 50 messages)
-                        if (newSeenIds.length > 50) newSeenIds.shift();
-                        
-                        localStorage.setItem('seen_broadcast_ids', JSON.stringify(newSeenIds));
-                    }
-                }
-            }
-        }, (err) => console.warn("Global config sync error:", err));
-        return () => unsubGlobal();
-    }, [currentUser, notify]);
+        if (currentUser && !currentUser.isAnonymous) {
+            // We wait a brief moment for messaging instance to initialize
+            setTimeout(() => {
+               import('../services/notificationService').then(({ requestForToken }) => {
+                   requestForToken(currentUser.uid);
+               });
+            }, 2000);
+        }
+    }, [currentUser]);
 
     useEffect(() => {
         const prevStatus = prevSubscriptionStatusRef.current;
@@ -150,21 +182,36 @@ export const AppContent: React.FC = () => {
     }
     
     if (currentUser && !currentUser.isAnonymous) {
+        
+        // Allowed pages when subscription is expired or pending
+        const allowedPagesWithoutSub = ['subscription', 'profile', 'settings', 'about-us'];
+        
+        let displayPage = currentPage;
+        
+        // Force redirect to subscription page if they try to access restricted areas without a valid subscription
+        if (!subscription.canAccessFeatures && !allowedPagesWithoutSub.includes(currentPage)) {
+            displayPage = 'subscription';
+        }
+
         return (
-            <MainLayout navigate={navigate} currentPage={currentPage}>
+            <MainLayout navigate={navigate} currentPage={displayPage}>
                 <Suspense fallback={<GlobalLoading message="পেজ লোড হচ্ছে..." />}>
                     <div className="animate-fadeIn">
-                        {currentPage === 'service-hub' && <ServiceHub navigate={navigate} />}
-                        {currentPage === 'employee-management' && <EmployeeLayout navigate={navigate} initialPage="employees" />}
-                        {currentPage === 'employee-profile' && <EmployeeLayout navigate={navigate} initialPage="user-profile" employeeId={pageParam} />}
-                        {currentPage === 'categories' && <CategoriesPage />}
-                        {currentPage === 'cash-memo' && <CashMemoPage navigate={navigate} />}
-                        {currentPage === 'memo-history' && <MemoHistoryPage />}
-                        {currentPage === 'daily-accounts' && <DailyAccountsPage />}
-                        {currentPage === 'settings' && <SettingsPage />}
-                        {currentPage === 'subscription' && <SubscriptionPage />}
-                        {currentPage === 'profile' && <ProfilePage navigate={navigate} />}
-                        {currentPage === 'about-us' && <AboutUsPage />}
+                        {displayPage === 'service-hub' && <Dashboard navigate={navigate} />}
+                        {displayPage === 'employee-management' && <EmployeeLayout navigate={navigate} initialPage="dashboard" />}
+                        {displayPage === 'employee-profile' && <EmployeeLayout navigate={navigate} initialPage="user-profile" employeeId={pageParam} />}
+                        {displayPage === 'categories' && <CategoriesPage />}
+                        {displayPage === 'cash-memo' && <CashMemoPage navigate={navigate} />}
+                        {displayPage === 'baki-khata' && <BakiKhata navigate={navigate} />}
+                        {displayPage === 'memo-history' && <MemoHistoryPage />}
+                        {displayPage === 'daily-accounts' && <DailyAccountsPage />}
+                        {displayPage === 'settings' && <SettingsPage navigate={navigate} />}
+                        {displayPage === 'subscription' && <SubscriptionPage />}
+                        {displayPage === 'profile' && <ProfilePage navigate={navigate} />}
+                        {displayPage === 'about-us' && <AboutUsPage />}
+                        {displayPage.startsWith('dynamic-') && modules.find(m => m.id === displayPage.replace('dynamic-', '')) && (
+                            <DynamicModulePage module={modules.find(m => m.id === displayPage.replace('dynamic-', ''))!} />
+                        )}
                     </div>
                 </Suspense>
             </MainLayout>

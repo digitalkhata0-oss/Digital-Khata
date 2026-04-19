@@ -15,7 +15,6 @@ export const getWorkReportHTML = (
 
     const reportTitle = `কাজের রিপোর্ট - ${reportTitleSuffix}`;
 
-    // Setup running totals
     let cumulativeQty = 0;
     let cumulativeFit = 0;
     let cumulativeAmount = 0;

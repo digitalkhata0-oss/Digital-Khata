@@ -34,7 +34,7 @@ interface PdfOptions {
  * Robust helper to generate PDF from a DOM element.
  * Supports both single-page fitting and multi-page reports.
  */
-const generatePdfFromElement = async (elementId: string, filename: string, options: PdfOptions) => {
+export const generatePdfFromElement = async (elementId: string, filename: string, options: PdfOptions) => {
     const element = document.getElementById(elementId);
     
     if (!element) {
@@ -81,7 +81,6 @@ const generatePdfFromElement = async (elementId: string, filename: string, optio
         await new Promise(resolve => setTimeout(resolve, 100));
 
         // 2. Initialize jsPDF
-        // @ts-ignore
         const doc = new jsPDF({
             orientation: options.orientation,
             unit: 'mm',
@@ -90,7 +89,8 @@ const generatePdfFromElement = async (elementId: string, filename: string, optio
         });
 
         const pdfPageWidth = doc.internal.pageSize.getWidth();
-        const pdfPageHeight = doc.internal.pageSize.getHeight();
+        // pdfPageHeight is not used currently, but kept for future reference if needed
+        // const pdfPageHeight = doc.internal.pageSize.getHeight();
 
         // 3. Detect Pages
         // If the report generator created specific page DIVs, we use those.
@@ -143,9 +143,10 @@ const generatePdfFromElement = async (elementId: string, filename: string, optio
         
         doc.save(filename);
 
-    } catch (e: any) {
+    } catch (e: unknown) {
         console.error("PDF generation failed:", e);
-        throw new Error(e.message || "PDF Generation Failed");
+        const errorMessage = e instanceof Error ? e.message : "PDF Generation Failed";
+        throw new Error(errorMessage);
     } finally {
         // Restore styles strictly
         element.style.position = originalStyle.position;
@@ -163,7 +164,7 @@ const generatePdfFromElement = async (elementId: string, filename: string, optio
     }
 };
 
-export const generateEmployeeReportPDF = async (emp: Employee, records: WorkRecord[], userData: UserData) => {
+export const generateEmployeeReportPDF = async (emp: Employee) => {
     try {
         await generatePdfFromElement('pdf-content-template', `${emp.name}_Report.pdf`, {
             orientation: 'p',
@@ -176,7 +177,7 @@ export const generateEmployeeReportPDF = async (emp: Employee, records: WorkReco
     }
 };
 
-export const generateWorkReportPDF = async (records: WorkRecord[], userData: UserData, filenameSuffix: string) => {
+export const generateWorkReportPDF = async (filenameSuffix: string) => {
     try {
         await generatePdfFromElement('pdf-content-template', `Work_Report_${filenameSuffix}.pdf`, {
             orientation: 'p',
@@ -200,7 +201,7 @@ export const generateMemoPDF = async (memoNo: number | string) => {
     }
 };
 
-export const generateDailyReportPDF = async (startDate: string, endDate: string, factoryName: string = '') => {
+export const generateDailyReportPDF = async (startDate: string, endDate: string) => {
     try {
         const filename = startDate === endDate ? `report_${startDate}.pdf` : `report_${startDate}_to_${endDate}.pdf`;
         await generatePdfFromElement('daily-report-preview-container', filename, {

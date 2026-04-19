@@ -55,7 +55,7 @@ const SubscriptionStatus: React.FC<SubscriptionStatusProps> = ({ status, trialDa
 
     // Active Premium State
     if (status === 'active') {
-        const endDate = userData?.subscriptionEndsAt ? new Date(userData.subscriptionEndsAt.seconds * 1000).toLocaleDateString('bn-BD') : 'N/A';
+        const endDate = userData?.subscriptionEndsAt ? new Date(userData.subscriptionEndsAt).toLocaleDateString('bn-BD') : 'N/A';
         const daysLeft = subscriptionDaysLeft || 0;
         
         return (

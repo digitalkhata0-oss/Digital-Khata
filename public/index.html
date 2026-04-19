@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ডিজিটাল খাতা</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Oswald:wght@400;700&family=Tiro+Bangla&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN (Mobile-friendly fallback, though vite handles css) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        hind: ['"Hind Siliguri"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            font-family: 'Hind Siliguri', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+            background-color: #f3f4f6; /* Match the PDF background for consistency */
+        }
+        .dark body {
+            background-color: #020617; /* Dark mode bg */
+        }
+        svg { width: 1.5rem; height: 1.5rem; }
+        .brand-icon svg { width: 2rem; height: 2rem; }
+        #root { min-height: 100vh; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fadeIn { animation: fadeIn 0.4s ease-out forwards; }
+
+        /* PDF Containers */
+        .pdf-hidden-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -9999;
+            visibility: hidden; /* JS will toggle this to visible during capture */
+            overflow: visible; /* Important for html2canvas to see all content */
+            background: #f3f4f6; /* Grey background to see pages */
+            padding: 20px;
+            box-sizing: border-box;
+        }
+    </style>
+  <script type="module" crossorigin src="./assets/index-DWnCs02J.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/vendor_common-CQv5C4BP.js">
+  <link rel="modulepreload" crossorigin href="./assets/vendor_react-DEN2jGo6.js">
+  <link rel="modulepreload" crossorigin href="./assets/vendor_pdf-B3p7uLuA.js">
+  <link rel="modulepreload" crossorigin href="./assets/vendor_utils-pl8AsWkw.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-tUgCySbA.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 antialiased font-hind">
+    <div id="root"></div>
+    <div id="modal-root"></div>
+    
+    <!-- PDF Templates containers - These are now empty wrappers -->
+    <div id="pdf-content-template" class="pdf-hidden-container"></div>
+    <div id="memo-preview-container" class="pdf-hidden-container"></div>
+    <div id="daily-report-preview-container" class="pdf-hidden-container"></div>
+
+</body>
+</html>

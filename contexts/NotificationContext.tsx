@@ -17,6 +17,7 @@ interface NotificationContextType {
     unreadCount: number;
     notify: (message: string, type?: NotificationType) => void;
     markAsRead: () => void;
+    markOneAsRead: (id: string) => void;
     markAsToasted: (id: string) => void;
     clearAll: () => void;
     removeNotification: (id: string) => void;
@@ -52,6 +53,10 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     }, []);
 
+    const markOneAsRead = useCallback((id: string) => {
+        setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    }, []);
+
     const markAsToasted = useCallback((id: string) => {
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, toasted: true } : n));
     }, []);
@@ -67,7 +72,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     const unreadCount = notifications.filter(n => !n.read).length;
 
     return (
-        <NotificationContext.Provider value={{ notifications, unreadCount, notify, markAsRead, markAsToasted, clearAll, removeNotification }}>
+        <NotificationContext.Provider value={{ notifications, unreadCount, notify, markAsRead, markOneAsRead, markAsToasted, clearAll, removeNotification }}>
             {children}
         </NotificationContext.Provider>
     );

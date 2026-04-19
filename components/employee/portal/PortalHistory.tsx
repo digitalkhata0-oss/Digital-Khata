@@ -67,7 +67,7 @@ export const PortalHistory: React.FC<PortalHistoryProps> = ({ workRecords, emplo
             const container = document.getElementById('pdf-content-template');
             if (container) {
                 container.innerHTML = htmlContent;
-                await generateEmployeeReportPDF(employee, filteredForPdf, userData);
+                await generateEmployeeReportPDF(employee);
                 container.innerHTML = '';
             }
         } catch (e) {

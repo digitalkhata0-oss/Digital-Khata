@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { doc, Timestamp, updateDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../../services/firebase';
+import { db } from '../../../firebase';
+import { doc, updateDoc, collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
 import { useAppSettings } from '../../../hooks/useAppSettings';
 
 interface AdminSubscriptionListProps {
@@ -35,6 +35,8 @@ const AdminSubscriptionList: React.FC<AdminSubscriptionListProps> = ({ requests 
                 durationMonths = 1;
             } else if (planIdRaw.includes('yearly')) {
                 durationMonths = 12;
+            } else if (req.customPlanDetails && req.customPlanDetails.durationMonths) {
+                durationMonths = req.customPlanDetails.durationMonths;
             }
 
             const newEndDate = new Date();
@@ -42,27 +44,52 @@ const AdminSubscriptionList: React.FC<AdminSubscriptionListProps> = ({ requests 
 
             console.log(`Calculating end date: ${newEndDate} for ${durationMonths} months`);
 
-            // ২. ইউজারের সাবস্ক্রিপশন আপডেট (Sequential updates for better debugging)
-            const userRef = doc(db, "users", req.uid);
-            await setDoc(userRef, {
+            // ২. ইউজারের সাবস্ক্রিপশন আপডেট
+            const updateData: any = {
                 subscriptionStatus: 'active',
-                subscriptionEndsAt: Timestamp.fromDate(newEndDate)
-            }, { merge: true });
+                subscriptionEndsAt: newEndDate.toISOString().slice(0, 19).replace('T', ' ')
+            };
+
+            if (req.customPlanDetails) {
+                updateData.maxEmployees = req.customPlanDetails.employeeCount;
+                updateData.allowedModules = req.customPlanDetails.selectedModules;
+            }
+
+            await updateDoc(doc(db, 'users', req.uid), updateData);
             
             console.log("User document updated successfully.");
 
             // ৩. রিকোয়েস্টের স্ট্যাটাস আপডেট
-            const reqRef = doc(db, "subscriptionRequests", req.id);
-            await updateDoc(reqRef, {
+            await updateDoc(doc(db, 'subscriptionRequests', req.id), {
                 status: 'approved',
-                approvedAt: Timestamp.now()
+                approvedAt: new Date().toISOString().slice(0, 19).replace('T', ' ')
             });
+
+            // ৪. Check and update referral rewards
+            try {
+                const rewardsQ = query(collection(db, 'referralRewards'), where("referredUid", "==", req.uid), where("status", "==", "pending"));
+                const rewardsSnapshot = await getDocs(rewardsQ);
+                
+                if (!rewardsSnapshot.empty) {
+                    const batch = writeBatch(db);
+                    rewardsSnapshot.docs.forEach(rewardDoc => {
+                        batch.update(doc(db, 'referralRewards', rewardDoc.id), { 
+                            status: 'valid',
+                            activatedAt: new Date().toISOString()
+                        });
+                    });
+                    await batch.commit();
+                    console.log("Referral reward status updated to valid.");
+                }
+            } catch (refErr) {
+                console.error("Error updating referral reward:", refErr);
+            }
 
             console.log("Subscription request status updated.");
             alert(`সফলভাবে ${durationMonths} মাসের সাবস্ক্রিপশন সক্রিয় করা হয়েছে!`);
         } catch (e: any) {
             console.error("Approval detailed error:", e);
-            alert(`অ্যাপ্রুভ করা যায়নি।\nসমস্যা: ${e.message}\nকোড: ${e.code || 'unknown'}`);
+            alert(`অ্যাপ্রুভ করা যায়নি।\nসমস্যা: ${e.message}`);
         } finally {
             setProcessingId(null);
         }
@@ -73,12 +100,14 @@ const AdminSubscriptionList: React.FC<AdminSubscriptionListProps> = ({ requests 
         
         setProcessingId(req.id);
         try {
-            const reqRef = doc(db, "subscriptionRequests", req.id);
-            await updateDoc(reqRef, { status: 'rejected' });
+            await updateDoc(doc(db, 'subscriptionRequests', req.id), {
+                status: 'rejected'
+            });
             
             if (req.uid) {
-                const userRef = doc(db, "users", req.uid);
-                await updateDoc(userRef, { subscriptionStatus: 'expired' });
+                await updateDoc(doc(db, 'users', req.uid), {
+                    subscriptionStatus: 'expired'
+                });
             }
 
             alert("রিকোয়েস্ট বাতিল করা হয়েছে।");
@@ -112,6 +141,12 @@ const AdminSubscriptionList: React.FC<AdminSubscriptionListProps> = ({ requests 
                             <p className="text-[9px] font-black text-cyan-500 uppercase mb-1 tracking-widest">Transaction ID</p>
                             <p className="text-lg font-mono font-black text-white">{req.trxId}</p>
                             <p className="text-[10px] text-slate-500 mt-1 uppercase font-bold">Amount: ৳{req.amount} ({req.plan})</p>
+                            {req.customPlanDetails && (
+                                <div className="mt-2 text-[9px] text-emerald-400 font-mono text-left bg-emerald-900/20 p-2 rounded-lg">
+                                    <p>Employees: {req.customPlanDetails.employeeCount}</p>
+                                    <p>Modules: {req.customPlanDetails.selectedModules?.length || 0}</p>
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex gap-3 w-full lg:w-auto">

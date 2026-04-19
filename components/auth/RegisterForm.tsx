@@ -1,23 +1,16 @@
 
 import React, { useState, FormEvent } from 'react';
-import { createUserWithEmailAndPassword, sendEmailVerification, signOut } from 'firebase/auth';
-import { doc, setDoc, Timestamp, collection, getDocs, query, where } from 'firebase/firestore';
-import { auth, db } from '../../services/firebase';
-import { sendWelcomeEmail } from '../../services/emailService';
+import { auth, db } from '../../firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, getDoc, serverTimestamp, collection, addDoc } from 'firebase/firestore';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [message, setMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-    const generateUniqueFactoryCode = async (): Promise<string> => {
-        let code = Math.floor(100000 + Math.random() * 900000).toString();
-        const q = query(collection(db, "users"), where("factoryCode", "==", code));
-        const snapshot = await getDocs(q);
-        if (!snapshot.empty) return generateUniqueFactoryCode();
-        return code;
-    };
+    const { t } = useLanguage();
 
     const handleRegister = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -28,49 +21,99 @@ const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
         const email = (form.elements.namedItem('register-email') as HTMLInputElement).value;
         const password = (form.elements.namedItem('register-password') as HTMLInputElement).value;
         const confirmPassword = (form.elements.namedItem('confirm-password') as HTMLInputElement).value;
+        const referralCodeInput = (form.elements.namedItem('referral-code') as HTMLInputElement)?.value?.trim() || '';
 
         if (password !== confirmPassword) {
-            setMessage({ text: 'দুটি পাসওয়ার্ড মেলেনি।', type: 'error' });
+            setMessage({ text: t('passwords_not_match'), type: 'error' });
             setIsLoading(false);
             return;
         }
 
         try {
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            let referrerUid = null;
             
-            // Send Email Verification
-            await sendEmailVerification(userCredential.user);
+            // Check referral code if provided
+            if (referralCodeInput) {
+                try {
+                    const refDoc = await getDoc(doc(db, 'referralCodes', referralCodeInput));
+                    if (refDoc.exists()) {
+                        referrerUid = refDoc.data().uid;
+                    } else {
+                        setMessage({ text: t('invalid_referral_code'), type: 'error' });
+                        setIsLoading(false);
+                        return;
+                    }
+                } catch (refErr) {
+                    console.error("Error checking referral code:", refErr);
+                    setMessage({ text: t('referral_system_error'), type: 'error' });
+                    setIsLoading(false);
+                    return;
+                }
+            }
 
-            const trialEndDate = new Date();
-            trialEndDate.setDate(trialEndDate.getDate() + 7);
-            const uniqueCode = await generateUniqueFactoryCode();
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
 
-            // Create User Document
-            await setDoc(doc(db, "users", userCredential.user.uid), {
-                factoryName,
-                factoryCode: uniqueCode,
-                email: userCredential.user.email,
-                uid: userCredential.user.uid,
-                subscriptionStatus: 'trial',
-                trialEndsAt: Timestamp.fromDate(trialEndDate),
-                subscriptionEndsAt: null,
-                createdAt: Timestamp.now(),
+            // Generate a unique referral code for the new user
+            const newReferralCode = user.uid.substring(0, 6).toUpperCase();
+
+            // Calculate standard 7-day trial
+            const now = new Date();
+            now.setDate(now.getDate() + 7);
+            const subscriptionEndsAt = now.toISOString();
+            const subscriptionStatus = 'trial';
+
+            // Create user document
+            await setDoc(doc(db, 'users', user.uid), {
+                uid: user.uid,
+                email: user.email,
+                factoryName: factoryName,
                 proprietorName: '',
                 proprietorMobile: '',
-                slogan: '',
-                address: '',
+                factoryCode: '',
+                role: 'user',
+                status: 'active',
+                subscriptionStatus: subscriptionStatus,
+                subscriptionEndsAt: subscriptionEndsAt,
+                referralCode: newReferralCode,
+                referredBy: referrerUid || null,
+                balance: 0,
+                isBanned: false,
+                biometricEnabled: false,
+                createdAt: serverTimestamp()
             });
 
-            // Send Welcome Email (Trial & Features Info)
-            await sendWelcomeEmail(email, factoryName, trialEndDate);
-            
-            // Force Sign Out to prevent auto-login before verification
-            await signOut(auth);
-            
-            setMessage({ text: `রেজিস্ট্রেশন সফল! ${email}-এ ভেরিফিকেশন লিংক এবং ওয়েলকাম ইমেইল পাঠানো হয়েছে। দয়া করে ইমেইল ভেরিফাই করে লগইন করুন।`, type: 'success' });
-            setTimeout(onSuccess, 5000);
+            try {
+                // Save their referral code
+                await setDoc(doc(db, 'referralCodes', newReferralCode), {
+                    uid: user.uid,
+                    createdAt: serverTimestamp()
+                });
+
+                // If referred, create a reward for the referrer
+                if (referrerUid) {
+                    await addDoc(collection(db, 'referralRewards'), {
+                        referrerUid: referrerUid,
+                        referredUid: user.uid,
+                        referredName: factoryName,
+                        status: 'pending',
+                        createdAt: serverTimestamp()
+                    });
+                }
+            } catch (refErr) {
+                console.error("Referral system error (likely missing Firestore rules):", refErr);
+                // We don't fail the registration if referral docs fail to create
+            }
+
+            setMessage({ text: t('registration_success'), type: 'success' });
+            // onSuccess will be handled by AuthContext automatically switching to MainLayout
         } catch (err: any) {
-            const msg = err.code === 'auth/email-already-in-use' ? 'এই ইমেইল দিয়ে একাউন্ট আছে।' : 'রেজিস্ট্রেশন করা যায়নি।';
+            let msg = err.message || t('registration_failed');
+            if (err.code === 'auth/email-already-in-use') {
+                msg = t('email_in_use');
+            } else if (err.code === 'auth/weak-password') {
+                msg = t('weak_password');
+            }
             setMessage({ text: msg, type: 'error' });
         } finally {
             setIsLoading(false);
@@ -83,14 +126,14 @@ const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-500 transition-colors">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                 </div>
-                <input type="text" name="factory-name" placeholder="প্রতিষ্ঠানের নাম" className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500" required />
+                <input type="text" name="factory-name" placeholder={t('factory_name')} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" required />
             </div>
 
             <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-500 transition-colors">
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" /></svg>
                 </div>
-                <input type="email" name="register-email" placeholder="ইমেইল" className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500" required />
+                <input type="email" name="register-email" placeholder={t('your_email')} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" required />
             </div>
             
             <div className="relative group">
@@ -100,8 +143,8 @@ const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
                 <input 
                     type={showPassword ? "text" : "password"} 
                     name="register-password" 
-                    placeholder="পাসওয়ার্ড" 
-                    className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500" 
+                    placeholder={t('password')} 
+                    className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" 
                     required 
                 />
                 <button 
@@ -125,8 +168,8 @@ const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
                 <input 
                     type={showConfirmPassword ? "text" : "password"} 
                     name="confirm-password" 
-                    placeholder="পাসওয়ার্ড নিশ্চিত করুন" 
-                    className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500" 
+                    placeholder={t('confirm_password')} 
+                    className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" 
                     required 
                 />
                 <button 
@@ -143,6 +186,13 @@ const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
                 </button>
             </div>
 
+            <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-500 transition-colors">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>
+                </div>
+                <input type="text" name="referral-code" placeholder={t('referral_code_optional')} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" />
+            </div>
+
             <button 
                 type="submit" 
                 disabled={isLoading} 
@@ -151,9 +201,9 @@ const RegisterForm: React.FC<{ onSuccess: () => void }> = ({ onSuccess }) => {
                 {isLoading ? (
                     <>
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                        <span>প্রসেসিং...</span>
+                        <span>{t('processing')}</span>
                     </>
-                ) : 'রেজিস্ট্রেশন করুন'}
+                ) : t('register_btn')}
             </button>
             
             {message && (

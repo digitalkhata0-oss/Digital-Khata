@@ -13,7 +13,7 @@ interface NotificationBellProps {
 }
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({ className }) => {
-    const { notifications, unreadCount, markAsRead, clearAll, removeNotification } = useNotification();
+    const { notifications, unreadCount, markAsRead, markOneAsRead, clearAll, removeNotification } = useNotification();
     const [isOpen, setIsOpen] = useState(false);
     const [selectedNote, setSelectedNote] = useState<NotificationItem | null>(null); // State for popup modal
     const isOpenRef = useRef(false);
@@ -23,7 +23,6 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
 
     const toggleDropdown = () => {
         if (isOpen) {
-            markAsRead();
             setIsOpen(false);
             isOpenRef.current = false;
         } else {
@@ -36,7 +35,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
         setSelectedNote(note);
         setIsOpen(false); // Close dropdown
         isOpenRef.current = false;
-        markAsRead(); // Mark messages as read since user interacted
+        markOneAsRead(note.id); // ONLY mark this specific message as read
     };
 
     const closePopup = () => {
@@ -49,7 +48,6 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
             const target = event.target as HTMLElement;
             if (!target.closest('.notification-container')) {
                 if (isOpenRef.current) {
-                    markAsRead();
                     setIsOpen(false);
                     isOpenRef.current = false;
                 }
@@ -57,7 +55,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className })
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [markAsRead]);
+    }, []);
 
     return (
         <>

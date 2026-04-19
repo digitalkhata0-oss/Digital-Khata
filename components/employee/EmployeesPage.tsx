@@ -20,15 +20,17 @@ const EmployeesPage: React.FC<EmployeesPageProps> = ({ navigate, filterDesignati
     const [currentDesignationFilter, setCurrentDesignationFilter] = useState(filterDesignation || 'All');
 
     useEffect(() => {
-        if (filterDesignation) {
-            setCurrentDesignationFilter(filterDesignation);
-        } else {
-            setCurrentDesignationFilter('All');
-        }
+        setTimeout(() => {
+            if (filterDesignation) {
+                setCurrentDesignationFilter(filterDesignation);
+            } else {
+                setCurrentDesignationFilter('All');
+            }
+        }, 0);
     }, [filterDesignation]);
 
     const filteredEmployees = useMemo(() => {
-        let result = employees.filter(emp => {
+        const result = employees.filter(emp => {
             const empDesignation = emp.designation || '';
             const empName = emp.name || '';
             const matchesDesignation = currentDesignationFilter === 'All' ? true : empDesignation === currentDesignationFilter;
@@ -74,13 +76,6 @@ const EmployeesPage: React.FC<EmployeesPageProps> = ({ navigate, filterDesignati
                 </button>
             </div>
 
-            {/* Department Filter Strip */}
-            <EmployeeStatsStrip 
-                stats={stats} 
-                currentFilter={currentDesignationFilter} 
-                onFilterChange={setCurrentDesignationFilter} 
-            />
-
             {/* Search Control */}
             <EmployeeSearchControl 
                 searchTerm={searchTerm} 
@@ -90,14 +85,12 @@ const EmployeesPage: React.FC<EmployeesPageProps> = ({ navigate, filterDesignati
             {/* Employee Grid - Optimized gap-2 for mobile */}
             <div className="min-h-[300px]">
                 {filteredEmployees.length > 0 ? (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 md:gap-3">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
                         {filteredEmployees.map(emp => (
                             <EmployeeCard 
                                 key={emp.id} 
                                 employee={emp}
                                 onClick={() => navigate('user-profile', emp.id)}
-                                onEdit={() => setEditingEmployee(emp)}
-                                onAddWork={() => navigate('add-work', emp.id)}
                             />
                         ))}
                     </div>

@@ -1,8 +1,10 @@
 
 import React, { useState, FormEvent, useEffect } from 'react';
-import { signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
-import { auth } from '../../services/firebase';
+import { auth } from '../../firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth } from '../../contexts/AuthContext';
 import { BiometricService } from '../../services/biometricService';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface LoginFormProps {
     onForgotPassword: () => void;
@@ -15,6 +17,8 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
     const [isBioEnabled, setIsBioEnabled] = useState(false);
     const [setupBioOnLogin, setSetupBioOnLogin] = useState(false);
     const [lockoutTimer, setLockoutTimer] = useState<number | null>(null);
+    const { setCurrentUser } = useAuth();
+    const { t } = useLanguage();
     
     const [showPassword, setShowPassword] = useState(false);
 
@@ -33,7 +37,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
             const now = Date.now();
             if (until > now) {
                 const remaining = Math.ceil((until - now) / 1000);
-                setLockoutTimer(remaining);
+                setTimeout(() => setLockoutTimer(remaining), 0);
             } else {
                 localStorage.removeItem('login_lockout_until');
             }
@@ -74,62 +78,22 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
         const password = (form.elements.namedItem('login-password') as HTMLInputElement).value;
         
         try {
-            const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            const user = userCredential.user;
-            
-            // Critical Fix: Force reload the user data from Firebase server
-            // This updates the 'emailVerified' status immediately after verification
-            await user.reload();
-
-            if (!user.emailVerified) {
-                await sendEmailVerification(user);
-                await signOut(auth);
-                setMessage({ 
-                    text: 'আপনার ইমেইল ভেরিফাই করা হয়নি। একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে।', 
-                    type: 'error' 
-                });
-                setIsLoading(false);
-                return;
-            }
+            await signInWithEmailAndPassword(auth, email, password);
 
             if (setupBioOnLogin && isBioSupported) {
                 await BiometricService.register(email, password);
                 setIsBioEnabled(true);
             }
             
-            // Login successful
+            // Login successful, AuthContext onAuthStateChanged will handle the rest
         } catch (error: any) {
-            let errorMsg = 'লগইন ব্যর্থ হয়েছে।';
+            let errorMsg = error.message || t('login_failed');
 
             if (error.code === 'auth/too-many-requests') {
-                errorMsg = 'অতিরিক্ত ভুল প্রচেষ্টার কারণে অ্যাকাউন্টটি সাময়িকভাবে লক করা হয়েছে। ১ মিনিট অপেক্ষা করুন।';
+                errorMsg = t('account_locked');
                 handleLockout();
-                console.warn("Login Lockout:", error.code);
-            } else {
-                // Handle credential errors as warnings, not system errors
-                const credentialErrors = [
-                    'auth/invalid-credential', 
-                    'auth/user-not-found', 
-                    'auth/wrong-password',
-                    'auth/invalid-login-credentials'
-                ];
-
-                if (credentialErrors.includes(error.code)) {
-                    console.warn("Login Failed (Invalid Credentials):", error.code);
-                    errorMsg = 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।';
-                } else {
-                    console.error("Login System Error:", error.code);
-                    switch (error.code) {
-                        case 'auth/network-request-failed':
-                            errorMsg = 'ইন্টারনেট সংযোগ নেই।';
-                            break;
-                        case 'auth/user-disabled':
-                            errorMsg = 'এই অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে।';
-                            break;
-                        default:
-                            errorMsg = 'সমস্যা হয়েছে: ' + error.code;
-                    }
-                }
+            } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+                errorMsg = t('invalid_credentials');
             }
 
             setMessage({ text: errorMsg, type: 'error' });
@@ -139,42 +103,30 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
 
     const handleBiometricLogin = async () => {
         if (!isBioEnabled) {
-            setMessage({ text: 'প্রথমে পাসওয়ার্ড দিয়ে লগইন করে ফিংগারপ্রিন্ট চালু করুন।', type: 'error' });
+            setMessage({ text: t('bio_setup_first'), type: 'error' });
             return;
         }
         if (lockoutTimer) return;
 
         setIsLoading(true);
         try {
-            const user = await BiometricService.login();
-            if (user) {
-                await user.reload(); // Ensure fresh data on bio login too
-                if (!user.emailVerified) {
-                    await sendEmailVerification(user);
-                    await signOut(auth);
-                    setMessage({ text: 'ইমেইল ভেরিফাই করা হয়নি।', type: 'error' });
-                    setIsLoading(false);
-                }
+            const result = await BiometricService.login();
+            if (result && result.user && result.token) {
+                localStorage.setItem('authToken', result.token);
+                localStorage.setItem('authUser', JSON.stringify(result.user));
+                setCurrentUser(result.user);
             } else {
-                setMessage({ text: 'ফিঙ্গারপ্রিন্ট কাজ করেনি।', type: 'error' });
+                setMessage({ text: t('bio_failed'), type: 'error' });
                 setIsLoading(false);
             }
-        } catch (e) {
-            setMessage({ text: 'বায়োমেট্রিক লগইন ব্যর্থ হয়েছে।', type: 'error' });
+        } catch (e: any) {
+            setMessage({ text: e.message || t('bio_login_failed'), type: 'error' });
             setIsLoading(false);
         }
     };
 
     const handleResetPassword = () => {
-        const emailInput = document.getElementById('login-email') as HTMLInputElement;
-        const email = emailInput?.value;
-        if (!email) {
-            setMessage({ text: 'অনুগ্রহ করে ইমেইলটি লিখুন।', type: 'error' });
-            return;
-        }
-        sendPasswordResetEmail(auth, email)
-            .then(() => setMessage({ text: 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে।', type: 'success' }))
-            .catch(() => setMessage({ text: 'ইমেইল পাঠানো যায়নি।', type: 'error' }));
+        setMessage({ text: t('password_reset_msg'), type: 'error' });
     };
 
     return (
@@ -188,8 +140,8 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
                         type="email" 
                         id="login-email" 
                         name="login-email" 
-                        placeholder="আপনার ইমেইল" 
-                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500" 
+                        placeholder={t('your_email')} 
+                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" 
                         required 
                         disabled={lockoutTimer !== null}
                     />
@@ -203,8 +155,8 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
                         type={showPassword ? "text" : "password"}
                         id="login-password" 
                         name="login-password" 
-                        placeholder="পাসওয়ার্ড" 
-                        className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500" 
+                        placeholder={t('password')} 
+                        className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold transition-all dark:text-white placeholder-gray-400 dark:placeholder-gray-500 shadow-inner" 
                         required 
                         disabled={lockoutTimer !== null}
                     />
@@ -236,9 +188,9 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
                             <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
                         </span>
                     </div>
-                    <span className="text-[11px] font-bold text-gray-500 group-hover:text-blue-600 transition-colors dark:text-gray-400">ফিংগারপ্রিন্ট চালু করুন</span>
+                    <span className="text-[11px] font-bold text-gray-500 group-hover:text-blue-600 transition-colors dark:text-gray-400">{t('enable_fingerprint')}</span>
                 </label>
-                <button type="button" onClick={handleResetPassword} className="text-[11px] font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline transition-all">পাসওয়ার্ড ভুলে গেছেন?</button>
+                <button type="button" onClick={handleResetPassword} className="text-[11px] font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline transition-all">{t('forgot_password')}</button>
             </div>
 
             <div className="flex gap-3 pt-2">
@@ -248,16 +200,16 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
                     className={`flex-[3] py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black rounded-2xl shadow-lg shadow-blue-500/30 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2 text-sm uppercase tracking-wider`}
                 >
                     {lockoutTimer ? (
-                        <span className="animate-pulse">অপেক্ষা করুন ({lockoutTimer}s)</span>
+                        <span className="animate-pulse">{t('wait_seconds')} ({lockoutTimer}s)</span>
                     ) : (
                         isLoading ? (
                             <>
                                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                                <span>প্রসেসিং...</span>
+                                <span>{t('processing')}</span>
                             </>
                         ) : (
                             <>
-                                <span>লগইন</span>
+                                <span>{t('login')}</span>
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
                             </>
                         )
@@ -270,7 +222,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onForgotPassword }) => {
                         onClick={handleBiometricLogin}
                         disabled={isLoading || lockoutTimer !== null}
                         className={`flex-1 rounded-2xl border-2 flex items-center justify-center active:scale-90 transition-all shadow-sm group ${isBioEnabled ? 'bg-indigo-50 border-indigo-100 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:border-indigo-800 dark:text-indigo-400' : 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-50'}`}
-                        title={isBioEnabled ? "ফিঙ্গারপ্রিন্ট দিয়ে লগইন" : "ফিঙ্গারপ্রিন্ট সেটআপ করা নেই"}
+                        title={isBioEnabled ? t('login_with_bio') : t('bio_not_setup')}
                     >
                         <svg className="w-7 h-7 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A10.003 10.003 0 0012 3c1.268 0 2.39.234 3.414.659m-4.742 4.938L14.978 5.102M6.236 10.955L4.13 5.102m14.444 11.279c-1.129 1.433-2.483 2.664-4.007 3.64m1.118-13.593l3.374 3.374m-9.214 7.54l.054-.09" /></svg>
                     </button>

@@ -60,37 +60,37 @@ const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ designation, 
     const showFitting = designation !== 'Upper Man';
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-4 md:space-y-5 px-1 md:px-0">
             {/* Compact Header Card */}
-            <div className={`rounded-2xl p-6 text-white shadow-lg relative overflow-hidden bg-gradient-to-r ${theme.gradient}`}>
+            <div className={`rounded-3xl md:rounded-2xl p-5 md:p-6 text-white shadow-lg relative overflow-hidden bg-gradient-to-r ${theme.gradient}`}>
                 <div className="absolute top-0 right-0 w-48 h-48 bg-white opacity-10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                 <div className="relative z-10 flex flex-col md:flex-row justify-between md:items-end gap-4">
                     <div>
-                        <h2 className="text-2xl font-bold">{designation} ড্যাশবোর্ড</h2>
-                        <p className="opacity-90 text-sm">সক্রিয় সদস্য: {toBengaliNumber(deptEmployees.length)} জন</p>
+                        <h2 className="text-xl md:text-2xl font-bold">{designation} ড্যাশবোর্ড</h2>
+                        <p className="opacity-90 text-xs md:text-sm">সক্রিয় সদস্য: {toBengaliNumber(deptEmployees.length)} জন</p>
                     </div>
                     
-                    <div className="flex flex-wrap gap-3">
-                        <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 text-center border border-white/10 flex-grow sm:flex-grow-0">
-                            <p className="text-[10px] opacity-80 uppercase font-bold">কাজ</p>
-                            <p className="text-xl font-bold leading-none">{toBengaliNumber(totalWork)}</p>
+                    <div className="flex flex-wrap gap-2 md:gap-3">
+                        <div className="bg-white/20 backdrop-blur-sm rounded-xl md:rounded-lg px-3 md:px-4 py-2 text-center border border-white/10 flex-grow sm:flex-grow-0">
+                            <p className="text-[9px] md:text-[10px] opacity-80 uppercase font-bold">কাজ</p>
+                            <p className="text-lg md:text-xl font-bold leading-none">{toBengaliNumber(totalWork)}</p>
                         </div>
                         {showFitting && (
-                            <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 text-center border border-white/10 flex-grow sm:flex-grow-0">
-                                <p className="text-[10px] opacity-80 uppercase font-bold">ফিটিং</p>
-                                <p className="text-xl font-bold leading-none">{toBengaliNumber(totalFitting)}</p>
+                            <div className="bg-white/20 backdrop-blur-sm rounded-xl md:rounded-lg px-3 md:px-4 py-2 text-center border border-white/10 flex-grow sm:flex-grow-0">
+                                <p className="text-[9px] md:text-[10px] opacity-80 uppercase font-bold">ফিটিং</p>
+                                <p className="text-lg md:text-xl font-bold leading-none">{toBengaliNumber(totalFitting)}</p>
                             </div>
                         )}
-                        <div className="bg-white/20 backdrop-blur-sm rounded-lg px-4 py-2 text-center border border-white/10 min-w-[80px] flex-grow sm:flex-grow-0">
-                            <p className="text-[10px] opacity-80 uppercase font-bold">বিল</p>
-                            <p className="text-xl font-bold leading-none">{toBengaliNumber(totalBill.toFixed(0))}</p>
+                        <div className="bg-white/20 backdrop-blur-sm rounded-xl md:rounded-lg px-3 md:px-4 py-2 text-center border border-white/10 min-w-[80px] flex-grow sm:flex-grow-0">
+                            <p className="text-[9px] md:text-[10px] opacity-80 uppercase font-bold">বিল</p>
+                            <p className="text-lg md:text-xl font-bold leading-none">{toBengaliNumber(totalBill.toFixed(0))}</p>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
                 <button 
                     onClick={() => onNavigate('add-work', designation)}
                     className="p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 hover:shadow-md transition-shadow group"
@@ -101,8 +101,8 @@ const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ designation, 
                         </svg>
                     </div>
                     <div className="text-left">
-                        <h3 className="text-base font-bold text-gray-800 dark:text-gray-100">নতুন কাজ যোগ করুন</h3>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{designation} এর হিসাব</p>
+                        <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100">নতুন কাজ যোগ</h3>
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400">{designation} এর হিসাব</p>
                     </div>
                 </button>
 
@@ -116,8 +116,23 @@ const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ designation, 
                         </svg>
                     </div>
                     <div className="text-left">
-                        <h3 className="text-base font-bold text-gray-800 dark:text-gray-100">কর্মচারী তালিকা</h3>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">সকল {designation} দেখুন</p>
+                        <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100">কর্মচারী তালিকা</h3>
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400">সকল {designation} দেখুন</p>
+                    </div>
+                </button>
+
+                <button 
+                    onClick={() => onNavigate('all-records', designation)}
+                    className="p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4 hover:shadow-md transition-shadow group"
+                >
+                    <div className={`p-3 rounded-lg ${theme.light} group-hover:scale-110 transition-transform`}>
+                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div className="text-left">
+                        <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100">রিপোর্ট</h3>
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400">{designation} এর রিপোর্ট</p>
                     </div>
                 </button>
             </div>

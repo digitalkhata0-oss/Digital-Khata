@@ -15,27 +15,9 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
-        setMounted(true);
+        setTimeout(() => setMounted(true), 0);
         return () => setMounted(false);
     }, []);
-
-    // Initialize Canvas Logic
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-            
-            // Delay initialization slightly to ensure modal animation is complete and DOM is ready
-            setTimeout(initializeCanvas, 50);
-            window.addEventListener('resize', initializeCanvas);
-        } else {
-            document.body.style.overflow = '';
-            setHasSignature(false);
-        }
-        return () => {
-            document.body.style.overflow = '';
-            window.removeEventListener('resize', initializeCanvas);
-        };
-    }, [isOpen]);
 
     const initializeCanvas = () => {
         const canvas = canvasRef.current;
@@ -68,6 +50,24 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
             }
         }
     };
+
+    // Initialize Canvas Logic
+    useEffect(() => {
+        if (isOpen) {
+            document.body.style.overflow = 'hidden';
+            
+            // Delay initialization slightly to ensure modal animation is complete and DOM is ready
+            setTimeout(initializeCanvas, 50);
+            window.addEventListener('resize', initializeCanvas);
+        } else {
+            document.body.style.overflow = '';
+            setTimeout(() => setHasSignature(false), 0);
+        }
+        return () => {
+            document.body.style.overflow = '';
+            window.removeEventListener('resize', initializeCanvas);
+        };
+    }, [isOpen]);
 
     const getCoordinates = (event: React.MouseEvent | React.TouchEvent) => {
         const canvas = canvasRef.current;

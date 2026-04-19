@@ -7,6 +7,8 @@ import AddWorkPage from './AddWorkPage';
 import AllRecordsPage from './AllRecordsPage';
 import UserProfilePage from './UserProfilePage';
 import AddEmployeePage from './AddEmployeePage';
+import { useDynamicModules } from '../../hooks/useDynamicModules';
+import DynamicModulePage from '../dynamic/DynamicModulePage';
 
 interface EmployeeLayoutProps {
     navigate: (page: string, param?: string) => void;
@@ -17,10 +19,13 @@ interface EmployeeLayoutProps {
 const EmployeeLayout: React.FC<EmployeeLayoutProps> = ({ navigate, initialPage, employeeId }) => {
     const [activePage, setActivePage] = useState(initialPage);
     const [pageParam, setPageParam] = useState<string | null>(employeeId || null);
+    const { modules } = useDynamicModules();
 
     useEffect(() => {
-        setActivePage(initialPage);
-        setPageParam(employeeId || null);
+        setTimeout(() => {
+            setActivePage(initialPage);
+            setPageParam(employeeId || null);
+        }, 0);
     }, [initialPage, employeeId]);
 
     const handleInternalNavigate = (page: string, param?: string) => {
@@ -30,12 +35,16 @@ const EmployeeLayout: React.FC<EmployeeLayoutProps> = ({ navigate, initialPage, 
     };
 
     const handleBack = () => {
+        const isDesignation = ['Upper Man', 'Sole Man', 'Fitting Man'].includes(pageParam || '');
+        
         if (activePage === 'user-profile' || activePage === 'add-employee') {
              handleInternalNavigate('employees', undefined); 
-        } else if (activePage === 'employees') {
-            handleInternalNavigate('dashboard');
-        } else if (activePage === 'add-work') {
-            handleInternalNavigate('dashboard');
+        } else if (activePage === 'employees' || activePage === 'add-work' || activePage === 'all-records') {
+            if (isDesignation) {
+                handleInternalNavigate('department', pageParam || undefined);
+            } else {
+                handleInternalNavigate('dashboard');
+            }
         } else if (activePage === 'department') {
             handleInternalNavigate('dashboard');
         } else {
@@ -61,16 +70,25 @@ const EmployeeLayout: React.FC<EmployeeLayoutProps> = ({ navigate, initialPage, 
             case 'add-work': {
                 const isDesignation = ['Upper Man', 'Sole Man', 'Fitting Man'].includes(pageParam || '');
                 return <AddWorkPage 
-                    onWorkAdded={() => handleInternalNavigate('all-records')} 
+                    onWorkAdded={() => handleInternalNavigate('all-records', isDesignation ? pageParam || undefined : undefined)} 
                     filterDesignation={isDesignation ? pageParam || undefined : undefined}
                     preSelectedEmployeeId={!isDesignation ? (pageParam || undefined) : undefined}
                 />;
             }
-            case 'all-records':
-                return <AllRecordsPage />;
+            case 'all-records': {
+                const isDesignation = ['Upper Man', 'Sole Man', 'Fitting Man'].includes(pageParam || '');
+                return <AllRecordsPage filterDesignation={isDesignation ? pageParam || undefined : undefined} />;
+            }
             case 'user-profile':
                 return pageParam ? <UserProfilePage employeeId={pageParam} navigate={handleInternalNavigate} /> : <EmployeesPage navigate={handleInternalNavigate} />;
             default:
+                if (activePage.startsWith('dynamic-')) {
+                    const moduleId = activePage.replace('dynamic-', '');
+                    const module = modules.find(m => m.id === moduleId);
+                    if (module && module.allowEmployees) {
+                        return <DynamicModulePage module={module} />;
+                    }
+                }
                 return <EmployeeDashboard onNavigate={handleInternalNavigate} />;
         }
     };

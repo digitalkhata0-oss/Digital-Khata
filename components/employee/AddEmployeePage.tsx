@@ -23,6 +23,17 @@ const AddEmployeePage: React.FC<AddEmployeePageProps> = ({ onSuccess }) => {
         setIsSignatureModalOpen(false);
     };
 
+    const [role, setRole] = useState<'worker' | 'manager'>('worker');
+    const [permissions, setPermissions] = useState<string[]>([]);
+
+    const togglePermission = (permId: string) => {
+        if (permissions.includes(permId)) {
+            setPermissions(permissions.filter(p => p !== permId));
+        } else {
+            setPermissions([...permissions, permId]);
+        }
+    };
+
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setIsSubmitting(true);
@@ -49,7 +60,9 @@ const AddEmployeePage: React.FC<AddEmployeePageProps> = ({ onSuccess }) => {
                     bio, 
                     loginCode, 
                     mobile, 
-                    signatureUrl 
+                    signatureUrl,
+                    role,
+                    permissions: role === 'manager' ? permissions : []
                 });
                 
                 setMessage(`সফল! নতুন সদস্যের আইডি কোড: ${loginCode}`);
@@ -98,8 +111,9 @@ const AddEmployeePage: React.FC<AddEmployeePageProps> = ({ onSuccess }) => {
                                 name="designation" 
                                 className={`${inputClass} appearance-none`}
                                 required
+                                defaultValue=""
                             >
-                                <option value="" disabled selected>বিভাগ সিলেক্ট করুন</option>
+                                <option value="" disabled>বিভাগ সিলেক্ট করুন</option>
                                 <option value="Upper Man">আপার ম্যান</option>
                                 <option value="Sole Man">সোলম্যান</option>
                                 <option value="Fitting Man">ফিটিং ম্যান</option>
@@ -120,6 +134,47 @@ const AddEmployeePage: React.FC<AddEmployeePageProps> = ({ onSuccess }) => {
                             />
                         </div>
                     </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="relative">
+                            <label className={labelClass}>ভূমিকা (Role)</label>
+                            <select 
+                                value={role}
+                                onChange={(e) => setRole(e.target.value as 'worker' | 'manager')}
+                                className={`${inputClass} appearance-none`}
+                            >
+                                <option value="worker">কর্মী (Worker)</option>
+                                <option value="manager">ম্যানেজার (Manager)</option>
+                            </select>
+                            <div className="absolute right-4 top-[2.4rem] pointer-events-none text-gray-400">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    {role === 'manager' && (
+                        <div className="p-4 bg-[#2b3245] border border-gray-700 rounded-xl">
+                            <label className={labelClass}>ম্যানেজার পারমিশন</label>
+                            <div className="grid grid-cols-2 gap-3 mt-2">
+                                {[
+                                    { id: 'manage_employees', label: 'কর্মী ম্যানেজমেন্ট' },
+                                    { id: 'view_reports', label: 'রিপোর্ট দেখা' },
+                                    { id: 'manage_categories', label: 'ক্যাটাগরি ম্যানেজমেন্ট' },
+                                    { id: 'add_work', label: 'কাজের হিসাব যোগ' }
+                                ].map(perm => (
+                                    <label key={perm.id} className="flex items-center gap-2 text-gray-300 text-sm cursor-pointer">
+                                        <input 
+                                            type="checkbox"
+                                            checked={permissions.includes(perm.id)}
+                                            onChange={() => togglePermission(perm.id)}
+                                            className="rounded border-gray-600 bg-gray-800 text-blue-500 focus:ring-blue-500"
+                                        />
+                                        {perm.label}
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     <div>
                         <label className={labelClass}>অতিরিক্ত তথ্য (Bio)</label>

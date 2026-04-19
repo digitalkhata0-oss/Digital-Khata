@@ -12,6 +12,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        sans: ['Inter', '"Hind Siliguri"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', '"Hind Siliguri"', 'sans-serif'],
         hind: ['"Hind Siliguri"', 'sans-serif'],
       },
       padding: {

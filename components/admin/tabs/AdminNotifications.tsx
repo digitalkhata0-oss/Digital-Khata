@@ -1,11 +1,16 @@
 
 import React, { useState } from 'react';
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
-import { db } from '../../../services/firebase';
+import { db } from '../../../firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
-const AdminNotifications: React.FC = () => {
+interface AdminNotificationsProps {
+    users?: any[];
+}
+
+const AdminNotifications: React.FC<AdminNotificationsProps> = ({ users = [] }) => {
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
+    const [targetUser, setTargetUser] = useState<string>('ALL');
     const [isSending, setIsSending] = useState(false);
     const [message, setMessage] = useState('');
 
@@ -15,19 +20,17 @@ const AdminNotifications: React.FC = () => {
 
         setIsSending(true);
         try {
-            // Updated to setDoc with merge to prevent "No document to update" error
-            const globalRef = doc(db, "systemConfig", "global");
-            await setDoc(globalRef, {
-                lastBroadcast: {
-                    title,
-                    body,
-                    sentAt: Timestamp.now(),
-                    id: Date.now().toString()
-                }
-            }, { merge: true });
-            setMessage('নোটিফিকেশন সকল ইউজারের কাছে পাঠানো হয়েছে!');
+            await addDoc(collection(db, 'notifications'), {
+                title,
+                body,
+                targetUid: targetUser === 'ALL' ? null : targetUser,
+                createdAt: serverTimestamp(),
+                readBy: []
+            });
+            setMessage(targetUser === 'ALL' ? 'নোটিফিকেশন সকল ইউজারের কাছে পাঠানো হয়েছে!' : 'নোটিফিকেশন নির্দিষ্ট ফ্যাক্টরিতে পাঠানো হয়েছে!');
             setTitle('');
             setBody('');
+            setTargetUser('ALL');
             setTimeout(() => setMessage(''), 3000);
         } catch (e) {
             console.error(e);
@@ -44,10 +47,26 @@ const AdminNotifications: React.FC = () => {
                 
                 <h3 className="text-xl font-black text-white mb-6 flex items-center gap-3 uppercase tracking-tighter">
                     <span className="w-10 h-10 bg-cyan-500/20 text-cyan-500 rounded-xl flex items-center justify-center text-lg">📢</span>
-                    Global Broadcast
+                    Send Notification
                 </h3>
 
                 <form onSubmit={sendBroadcast} className="space-y-6">
+                    <div className="space-y-2">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Target Audience</label>
+                        <select 
+                            value={targetUser}
+                            onChange={(e) => setTargetUser(e.target.value)}
+                            className="w-full bg-black/40 border border-slate-800 p-4 rounded-2xl focus:border-cyan-500 outline-none text-white font-bold"
+                        >
+                            <option value="ALL">Everyone (Global Broadcast)</option>
+                            {users.map((u, i) => (
+                                <option key={u.uid || i} value={u.uid}>
+                                    {u.factoryName || 'Unknown Factory'} ({u.email})
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
                     <div className="space-y-2">
                         <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Notification Title</label>
                         <input 
@@ -77,7 +96,7 @@ const AdminNotifications: React.FC = () => {
                         disabled={isSending}
                         className="w-full py-4 bg-cyan-600 hover:bg-cyan-500 text-white font-black rounded-2xl transition-all uppercase text-sm shadow-xl shadow-cyan-500/20 disabled:opacity-50"
                     >
-                        {isSending ? 'Sending Pulse...' : 'Send to All Users'}
+                        {isSending ? 'Sending...' : (targetUser === 'ALL' ? 'Send to All Users' : 'Send to Specific Factory')}
                     </button>
                 </form>
 
@@ -91,7 +110,7 @@ const AdminNotifications: React.FC = () => {
             <div className="mt-8 bg-slate-900/50 border border-slate-800/50 p-6 rounded-[2rem]">
                 <h4 className="text-xs font-black text-slate-500 uppercase mb-3 tracking-widest">How it works?</h4>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                    যখন আপনি এখান থেকে ব্রডকাস্ট পাঠাবেন, তখন সকল অনলাইন ইউজারের অ্যাপে একটি পুশ নোটিফিকেশন বা টোস্ট মেসেজ প্রদর্শিত হবে। এটি ইউজারের স্ক্রিনে সরাসরি দেখা যাবে।
+                    সবার জন্য পাঠালে (Everyone) সকল অনলাইল ইউজার নোটিফিকেশন পাবে। কোন নির্দিষ্ট ফ্যাক্টরি সিলেক্ট করলে শুধুমাত্র ওই ফ্যাক্টরির ইউজাররাই তাদের স্ক্রিনে মেসেজটি দেখতে পারবেন।
                 </p>
             </div>
         </div>

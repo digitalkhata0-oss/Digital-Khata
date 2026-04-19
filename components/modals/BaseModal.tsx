@@ -11,7 +11,7 @@ export const Modal: React.FC<ModalProps> = ({ onClose, children, title }) => {
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
-        setMounted(true);
+        setTimeout(() => setMounted(true), 0);
         return () => setMounted(false);
     }, []);
 

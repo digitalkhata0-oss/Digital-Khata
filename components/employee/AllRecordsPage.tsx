@@ -11,7 +11,11 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { getWorkReportHTML } from '../../utils/reports/workReport';
 import { toBengaliNumber } from '../../utils/formatters';
 
-const AllRecordsPage: React.FC = () => {
+interface AllRecordsPageProps {
+    filterDesignation?: string;
+}
+
+const AllRecordsPage: React.FC<AllRecordsPageProps> = ({ filterDesignation }) => {
     const { workRecords, employees, deleteWorkRecord, userData } = useData();
     const { language } = useLanguage();
     const [editingRecord, setEditingRecord] = useState<WorkRecord | null>(null);
@@ -26,18 +30,25 @@ const AllRecordsPage: React.FC = () => {
     // Filter Records (Sorted by Date Descending, then by Creation Time Descending)
     const filteredRecords = useMemo(() => {
         return workRecords.filter(rec => {
-            return rec.date >= startDate && rec.date <= endDate;
+            const dateMatch = rec.date >= startDate && rec.date <= endDate;
+            if (!dateMatch) return false;
+            
+            if (filterDesignation) {
+                const employee = employees.find(e => e.id === rec.employeeId);
+                return employee?.designation === filterDesignation;
+            }
+            return true;
         }).sort((a, b) => {
             // First sort by Date (Newest first)
             const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
             if (dateDiff !== 0) return dateDiff;
             
             // If date is same, sort by CreatedAt (Newest first)
-            const timeA = a.createdAt?.toMillis() || 0;
-            const timeB = b.createdAt?.toMillis() || 0;
+            const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
             return timeB - timeA;
         });
-    }, [workRecords, startDate, endDate]);
+    }, [workRecords, startDate, endDate, filterDesignation, employees]);
 
     const handleDelete = async (id: string) => {
         if(window.confirm('এই কাজের হিসাব ডিলিট করতে চান?')) {
@@ -64,7 +75,7 @@ const AllRecordsPage: React.FC = () => {
                 if (container) {
                     container.innerHTML = html;
                     // Trigger PDF generation (this will capture the container content)
-                    await generateWorkReportPDF(filteredRecords, userData, `${startDate}_to_${endDate}`);
+                    await generateWorkReportPDF(`${startDate}_to_${endDate}`);
                     // Clear container
                     container.innerHTML = '';
                 }

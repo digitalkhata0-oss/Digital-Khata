@@ -1,8 +1,8 @@
 
 import React from 'react';
 import { useData } from '../contexts/DataContext';
-import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { NotificationBell } from './ui/NotificationSystem';
 
 interface HeaderProps {
@@ -15,17 +15,17 @@ const SUPER_ADMIN_EMAIL = "digitalkhata0@gmail.com";
 const Header: React.FC<HeaderProps> = ({ onLogout, navigate }) => {
     const { userData } = useData();
     const { currentUser } = useAuth();
-    const { toggleTheme, theme } = useTheme();
+    const { t } = useLanguage();
 
     const isAdmin = currentUser?.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
     // Logic: If Admin show 'ডিজিটাল খাতা', else show factory name
-    const displayName = isAdmin ? 'ডিজিটাল খাতা' : (userData?.factoryName || 'ডিজিটাল খাতা');
+    const displayName = isAdmin ? t('digital_khata') : (userData?.factoryName || t('digital_khata'));
 
     return (
-        <header className="md:hidden h-16 bg-white dark:bg-gray-800 shadow-sm flex items-center justify-between px-4 sticky top-0 z-30">
+        <header className="h-16 bg-white dark:bg-gray-800 shadow-sm flex items-center justify-between md:justify-end px-4 md:px-8 sticky top-0 z-30">
             <div 
-                className="flex items-center gap-2 overflow-hidden cursor-pointer"
-                onClick={() => navigate && navigate('profile')}
+                className="flex md:hidden items-center gap-2 overflow-hidden cursor-pointer"
+                onClick={() => navigate && navigate('settings')}
             >
                 {/* Logo or Icon */}
                 {userData?.logoUrl && !isAdmin ? (
@@ -46,16 +46,8 @@ const Header: React.FC<HeaderProps> = ({ onLogout, navigate }) => {
             </div>
             
             {/* Header Actions */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={toggleTheme} className="p-2 text-gray-600 dark:text-gray-300">
-                        {theme === 'dark' ? '🌞' : '🌙'}
-                    </button>
-                    
-                    <NotificationBell />
-
-                    <button onClick={onLogout} className="p-2 text-red-500">
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                    </button>
+            <div className="flex items-center gap-3 flex-shrink-0">
+                <NotificationBell />
             </div>
         </header>
     );

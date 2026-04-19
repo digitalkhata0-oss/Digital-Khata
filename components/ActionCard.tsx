@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 
 interface ActionCardProps {
     title: string;
@@ -9,13 +10,15 @@ interface ActionCardProps {
 }
 
 export const ActionCard: React.FC<ActionCardProps> = ({ title, icon, color, bgColor, onClick }) => (
-    <button 
+    <motion.button 
+        whileHover={{ y: -4, scale: 1.02 }}
+        whileTap={{ scale: 0.95 }}
         onClick={onClick}
-        className="flex flex-col items-center justify-center p-4 md:p-6 rounded-2xl bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-lg active:shadow-inner transition-all active:scale-95 group w-full"
+        className="flex flex-col items-center justify-center p-5 md:p-7 rounded-[2rem] bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-blue-100 dark:hover:border-blue-900/30 transition-all group w-full"
     >
-        <div className={`p-3 md:p-4 rounded-xl md:rounded-2xl ${bgColor} ${color} mb-2 md:mb-3 group-hover:scale-110 transition-transform duration-300 shadow-inner flex items-center justify-center`}>
+        <div className={`p-4 md:p-5 rounded-2xl ${bgColor} ${color} mb-3 md:mb-4 group-hover:rotate-6 transition-transform duration-500 shadow-inner flex items-center justify-center`}>
             {icon}
         </div>
-        <span className="font-black text-[10px] md:text-xs text-gray-700 dark:text-gray-300 uppercase tracking-wider text-center line-clamp-1">{title}</span>
-    </button>
+        <span className="font-black text-[10px] md:text-xs text-slate-700 dark:text-slate-300 uppercase tracking-[0.15em] text-center line-clamp-1 font-display">{title}</span>
+    </motion.button>
 );

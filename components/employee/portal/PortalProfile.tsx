@@ -67,7 +67,6 @@ export const PortalProfile: React.FC<PortalProfileProps> = ({ employee, setEmplo
             element.style.transform = 'none';
             element.style.visibility = 'visible';
 
-            // @ts-ignore
             const html2canvas = (await import('html2canvas')).default;
             await document.fonts.ready;
             
@@ -84,7 +83,6 @@ export const PortalProfile: React.FC<PortalProfileProps> = ({ employee, setEmplo
             });
 
             if (format === 'pdf') {
-                // @ts-ignore
                 const { jsPDF } = await import('jspdf');
                 const pdf = new jsPDF({
                     orientation: 'portrait',

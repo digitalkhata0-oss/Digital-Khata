@@ -4,15 +4,22 @@ import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { NotificationBell } from './ui/NotificationSystem';
 import { ElementInspector } from './ui/ElementInspector';
+import { motion } from 'motion/react';
+import { LogOut, Moon, Sun, Globe, ShieldCheck } from 'lucide-react';
+
+interface NavItem {
+    id: string;
+    label: string;
+    path: React.ReactNode;
+}
 
 interface SidebarProps {
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
     navigate: (page: string, param?: string) => void;
     currentPage: string;
-    navItems: any[];
+    navItems: NavItem[];
     canAccessFeatures: boolean;
     onLogout: () => void;
 }
@@ -34,94 +41,105 @@ const Sidebar: React.FC<SidebarProps> = ({
     const { theme, toggleTheme } = useTheme();
 
     const isAdmin = currentUser?.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
-    const displayName = isAdmin ? 'ডিজিটাল খাতা' : (userData?.factoryName || 'ডিজিটাল খাতা');
+    const displayName = isAdmin ? t('app_name') : (userData?.factoryName || t('app_name'));
 
     return (
-        <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 shadow-xl transform transition-transform duration-300 md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 shadow-2xl border-r border-slate-100 dark:border-slate-800 transform transition-transform duration-500 ease-[0.16,1,0.3,1] md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
             <div className="flex flex-col h-full">
                 {/* Logo Area */}
                 <div 
                     onClick={() => { navigate('service-hub'); setIsOpen(false); }}
-                    className="flex items-center justify-center h-16 border-b dark:border-gray-700 bg-blue-600 dark:bg-blue-900 px-4 text-center cursor-pointer hover:bg-blue-700 dark:hover:bg-blue-800 transition-colors"
+                    className="flex items-center justify-center h-20 bg-blue-600 dark:bg-blue-700 px-6 cursor-pointer hover:bg-blue-700 dark:hover:bg-blue-600 transition-all group"
                 >
                     <ElementInspector>
-                        <h1 className="text-xl font-bold text-white tracking-wider truncate">
+                        <h1 className="text-xl font-black text-white tracking-tight font-display truncate group-hover:scale-105 transition-transform">
                             {displayName}
                         </h1>
                     </ElementInspector>
                 </div>
                 
                 {/* User Info */}
-                <div className="p-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors group" onClick={() => { navigate('profile'); setIsOpen(false); }}>
-                    <div className="flex items-center gap-3">
-                        {userData?.logoUrl && !isAdmin ? (
-                            <img 
-                                src={userData.logoUrl} 
-                                alt="Profile" 
-                                className="w-10 h-10 rounded-full object-contain bg-white border border-gray-200 dark:border-gray-700 group-hover:border-blue-300 transition-colors"
-                                loading="lazy"
-                            />
-                        ) : (
-                            <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-200 font-bold text-lg group-hover:bg-blue-200 transition-colors">
-                                {displayName.charAt(0).toUpperCase()}
-                            </div>
-                        )}
+                <div className="p-6 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group" onClick={() => { navigate('profile'); setIsOpen(false); }}>
+                    <div className="flex items-center gap-4">
+                        <div className="relative">
+                            {userData?.logoUrl && !isAdmin ? (
+                                <img 
+                                    src={userData.logoUrl} 
+                                    alt="Profile" 
+                                    className="w-12 h-12 rounded-2xl object-cover bg-white border-2 border-white dark:border-slate-800 shadow-md group-hover:shadow-blue-500/20 transition-all"
+                                    loading="lazy"
+                                />
+                            ) : (
+                                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-md group-hover:shadow-blue-500/20 transition-all">
+                                    {displayName.charAt(0).toUpperCase()}
+                                </div>
+                            )}
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full"></div>
+                        </div>
                         <div className="overflow-hidden">
-                            <p className="font-semibold text-sm truncate text-gray-800 dark:text-gray-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                                {isAdmin ? 'System Admin' : (userData?.factoryName || 'User')}
+                            <p className="font-bold text-sm truncate text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                {isAdmin ? t('system_admin') : (userData?.factoryName || t('user'))}
                             </p>
-                            <span className={`text-xs font-bold ${isAdmin ? 'text-amber-500' : 'text-blue-500'}`}>
-                                {isAdmin ? 'Full Access' : (userData?.subscriptionStatus === 'active' ? 'Premium' : 'Free Trial')}
+                            <span className={`text-[10px] font-black uppercase tracking-widest ${isAdmin ? 'text-amber-500' : 'text-blue-500'}`}>
+                                {isAdmin ? t('full_access') : (userData?.subscriptionStatus === 'active' ? t('premium') : t('free_trial'))}
                             </span>
                         </div>
                     </div>
                 </div>
 
                 {/* Nav Items */}
-                <nav className="flex-1 overflow-y-auto py-4">
-                    <ul className="space-y-1 px-2">
-                        {navItems.map(item => (
+                <nav className="flex-1 overflow-y-auto py-6 px-4 no-scrollbar">
+                    <ul className="space-y-1.5">
+                        {navItems.map(item => {
+                            const isAllowedFeature = canAccessFeatures || ['subscription', 'profile', 'settings', 'about-us'].includes(item.id);
+                            return (
                             <li key={item.id}>
-                                <button
-                                    disabled={!canAccessFeatures}
+                                <motion.button
+                                    whileHover={{ x: 4 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    disabled={!isAllowedFeature}
                                     onClick={() => { navigate(item.id); setIsOpen(false); }}
-                                    className={`flex items-center w-full px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                                    className={`flex items-center w-full px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
                                         currentPage === item.id 
-                                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-200' 
-                                        : !canAccessFeatures 
-                                            ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed opacity-50' 
-                                            : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+                                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 shadow-sm' 
+                                        : !isAllowedFeature 
+                                            ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed opacity-50' 
+                                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                                     }`}
                                 >
-                                    <svg className="w-5 h-5 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <svg className={`w-5 h-5 mr-3.5 transition-transform ${currentPage === item.id ? 'scale-110' : 'group-hover:scale-110'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         {item.path}
                                     </svg>
-                                    {item.label}
-                                    {!canAccessFeatures && <span className="ml-auto text-xs">🔒</span>}
-                                </button>
+                                    <span className="tracking-tight">{item.label}</span>
+                                    {!isAllowedFeature && <span className="ml-auto text-xs">🔒</span>}
+                                </motion.button>
                             </li>
-                        ))}
+                        )})}
                     </ul>
                 </nav>
 
                 {/* Footer Actions */}
-                <div className="p-4 border-t dark:border-gray-700 space-y-2">
-                        <div className="flex gap-2">
-                        <button onClick={(e) => { e.stopPropagation(); toggleTheme(); }} className="flex-1 p-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600">
-                            {theme === 'dark' ? '🌞' : '🌙'}
-                        </button>
-                        <button onClick={(e) => { e.stopPropagation(); toggleLanguage(); }} className="flex-1 p-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 font-bold text-xs">
-                            {language === 'bn' ? 'EN' : (language === 'en' ? 'हिंदी' : 'বাংলা')}
-                        </button>
-                    </div>
-                    <div className="flex gap-2">
-                        <div className="flex-shrink-0">
-                            <NotificationBell className="h-full flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-lg w-10 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors" />
-                        </div>
-                        <button onClick={onLogout} className="flex-1 flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/10 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors">
-                            <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                            {t('logout')}
-                        </button>
+                <div className="p-6 border-t dark:border-slate-800 space-y-4">
+                    <button 
+                        onClick={(e) => { e.stopPropagation(); toggleTheme(); }} 
+                        className="w-full flex items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all"
+                        title={theme === 'dark' ? t('light_mode') : t('dark_mode')}
+                    >
+                        {theme === 'dark' ? <Sun size={18} className="mr-2" /> : <Moon size={18} className="mr-2" />}
+                        <span className="text-sm font-medium">{theme === 'dark' ? t('light_mode') : t('dark_mode')}</span>
+                    </button>
+                    
+                    <button 
+                        onClick={onLogout} 
+                        className="w-full flex items-center justify-center px-4 py-3.5 rounded-2xl text-sm font-bold text-rose-600 bg-rose-50 dark:bg-rose-900/10 hover:bg-rose-100 dark:hover:bg-rose-900/20 transition-all group"
+                    >
+                        <LogOut size={18} className="mr-2 group-hover:-translate-x-1 transition-transform" />
+                        {t('logout')}
+                    </button>
+
+                    <div className="flex items-center justify-center gap-2 text-[10px] font-black text-slate-400 dark:text-slate-600 uppercase tracking-[0.2em]">
+                        <ShieldCheck size={12} />
+                        {t('secured_by_short')}
                     </div>
                 </div>
             </div>

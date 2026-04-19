@@ -16,32 +16,14 @@ if (rootElement) {
     </React.StrictMode>
   );
 
-  // Register Service Worker for Offline Support (PWA)
+  // Unregister Service Workers to prevent caching broken builds in development/preview
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      // Skip registration in preview environments like ai.studio to avoid origin errors
-      if (window.location.hostname.includes('ai.studio') || window.location.hostname.includes('googleusercontent.com')) {
-          console.warn('Service Worker registration skipped in preview environment.');
-          return;
+    navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (let registration of registrations) {
+        registration.unregister();
+        console.log('Service Worker unregistered to clear cache.');
       }
-
-      let swUrl = './sw.js';
-      try {
-          // Construct absolute URL to ensure origin matching
-          // This might fail in some iframe/preview environments (e.g. about:blank)
-          swUrl = new URL('./sw.js', window.location.href).href;
-      } catch (e) {
-          console.warn('Service Worker URL construction failed, falling back to relative path.');
-      }
-
-      navigator.serviceWorker.register(swUrl)
-        .then(registration => {
-          console.log('Digital Khata SW registered with scope:', registration.scope);
-        })
-        .catch(error => {
-          console.warn('Digital Khata SW registration failed (likely environment issue):', error.message);
-        });
-    });
+    }).catch(err => console.error('Service Worker unregistration failed:', err));
   }
 } else {
   console.error("Critical Error: Root element not found in index.html");

@@ -1,7 +1,7 @@
 
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth, db } from './firebase';
+import { db, auth } from '../firebase';
 import { doc, updateDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 export const BiometricService = {
     // ব্রাউজার এবং এনভায়রনমেন্ট সাপোর্ট চেক
@@ -24,13 +24,15 @@ export const BiometricService = {
 
     // ফায়ারবেস ডাটাবেসে স্ট্যাটাস আপডেট
     updateDB: async (enabled: boolean) => {
-        const user = auth.currentUser;
-        if (!user) return;
         try {
-            const userRef = doc(db, "users", user.uid);
-            await updateDoc(userRef, { biometricEnabled: enabled });
+            const user = auth.currentUser;
+            if (user) {
+                await updateDoc(doc(db, 'users', user.uid), {
+                    biometricEnabled: enabled
+                });
+            }
         } catch (e) {
-            console.error("Firestore update failed", e);
+            console.error("Database update failed", e);
         }
     },
 
@@ -116,7 +118,7 @@ export const BiometricService = {
                 
                 if (email && pass) {
                     const userCredential = await signInWithEmailAndPassword(auth, email, pass);
-                    return userCredential.user;
+                    return { user: userCredential.user, token: await userCredential.user.getIdToken() };
                 }
             }
             return null;

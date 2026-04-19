@@ -23,7 +23,7 @@ export const IdCardQr: React.FC<IdCardQrProps> = ({ value, size = 65 }) => {
                     foreground: 'black',
                     level: 'H',
                 });
-                setImgSrc(canvas.toDataURL('image/png'));
+                setTimeout(() => setImgSrc(canvas.toDataURL('image/png')), 0);
             } catch (error) {
                 console.error("QR Generation Error:", error);
             }

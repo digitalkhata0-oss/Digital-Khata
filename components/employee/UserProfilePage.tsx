@@ -24,6 +24,7 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
     const { t, language } = useLanguage();
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+    const [isIdCardModalOpen, setIsIdCardModalOpen] = useState(false);
     
     // Factory Edit State
     const [isFactoryModalOpen, setIsFactoryModalOpen] = useState(false);
@@ -169,11 +170,11 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
         return workRecords
             .filter(r => r.employeeId === employee.id)
             .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    }, [workRecords, employee?.id]);
+    }, [workRecords, employee]);
 
     const currentStatus = React.useMemo(() => {
         let inc = 0, exp = 0, qty = 0, fit = 0;
-        for (let rec of allEmpRecords) {
+        for (const rec of allEmpRecords) {
             if (rec.status === 'paid') { inc = 0; exp = 0; qty = 0; fit = 0; } 
             else {
                 inc += ((rec.quantity || 0) * (rec.ratePerPair || 0)) + ((rec.fittingQuantity || 0) * (rec.fittingRate || 0));
@@ -187,7 +188,7 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
 
     const historicalData = React.useMemo(() => {
         let opening = { qty: 0, fitting: 0, income: 0, expense: 0 };
-        let displayRecords: typeof allEmpRecords = [];
+        const displayRecords: typeof allEmpRecords = [];
         let startDateStr = "";
         
         const d = new Date();
@@ -264,7 +265,6 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
                 return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
             }));
 
-            // @ts-ignore
             const html2canvas = (await import('html2canvas')).default;
             if (html2canvas) {
                 const canvas = await html2canvas(element, { 
@@ -281,7 +281,6 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
                 });
                 
                 if (format === 'pdf') {
-                    // @ts-ignore
                     const { jsPDF } = await import('jspdf');
                     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [95, 170] });
                     pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 95, 170);
@@ -354,7 +353,7 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
             const container = document.getElementById('pdf-content-template');
             if (container) {
                 container.innerHTML = html;
-                await generateEmployeeReportPDF(employee, recordsInRange, userData);
+                await generateEmployeeReportPDF(employee);
                 container.innerHTML = '';
                 setIsPdfModalOpen(false);
             }
@@ -394,31 +393,35 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
             </div>
 
             {/* Profile Header Card */}
-            <div className="relative bg-white dark:bg-gray-800 rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+            <div className="relative bg-white dark:bg-gray-800 rounded-[2rem] md:rounded-[2.5rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mx-2 md:mx-0">
                 {/* Cover Photo / Gradient */}
-                <div className="h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 relative">
+                <div className="h-24 md:h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 relative">
                     <div className="absolute inset-0 bg-white/5 opacity-30 pattern-grid-lg"></div>
                     
                     {/* Action Buttons on Cover */}
-                    <div className="absolute top-4 right-4 flex gap-2">
-                        <button onClick={() => setIsPdfModalOpen(true)} className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-md px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                            রিপোর্ট
+                    <div className="absolute top-2 right-2 md:top-4 md:right-4 flex gap-1.5 md:gap-2">
+                        <button onClick={() => setIsIdCardModalOpen(true)} className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-md px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold transition-all flex items-center gap-1 md:gap-2">
+                            <svg className="w-3 h-3 md:w-4 md:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" /></svg>
+                            <span>আইডি কার্ড</span>
                         </button>
-                        <button onClick={() => setIsEditModalOpen(true)} className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-md px-4 py-2 rounded-xl text-xs font-bold transition-all">
+                        <button onClick={() => setIsPdfModalOpen(true)} className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-md px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold transition-all flex items-center gap-1 md:gap-2">
+                            <svg className="w-3 h-3 md:w-4 md:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                            <span>কাজের রিপোর্ট</span>
+                        </button>
+                        <button onClick={() => setIsEditModalOpen(true)} className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-md px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold transition-all">
                             এডিট
                         </button>
-                        <button onClick={handleDelete} className="bg-red-500/80 hover:bg-red-600 text-white backdrop-blur-md px-3 py-2 rounded-xl text-xs font-bold transition-all">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        <button onClick={handleDelete} className="bg-red-500/80 hover:bg-red-600 text-white backdrop-blur-md px-2 py-1.5 md:px-3 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-bold transition-all">
+                            <svg className="w-3 h-3 md:w-4 md:h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         </button>
                     </div>
                 </div>
 
                 {/* Profile Info */}
-                <div className="px-8 pb-8 flex flex-col md:flex-row items-center md:items-end gap-6 -mt-12">
+                <div className="px-4 md:px-8 pb-6 md:pb-8 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 -mt-10 md:-mt-12">
                     {/* Avatar with Upload Overlay */}
                     <div className="relative group">
-                        <div className="w-32 h-32 rounded-full p-1 bg-white dark:bg-gray-800 shadow-xl">
+                        <div className="w-24 h-24 md:w-32 md:h-32 rounded-full p-1 bg-white dark:bg-gray-800 shadow-xl">
                             <img 
                                 src={displayEmployee.imageUrl} 
                                 alt={displayEmployee.name} 
@@ -428,28 +431,28 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
                         <button 
                             onClick={() => fileInputRef.current?.click()}
                             disabled={isUploading}
-                            className="absolute bottom-2 right-2 p-2 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-colors"
+                            className="absolute bottom-1 right-1 md:bottom-2 md:right-2 p-1.5 md:p-2 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-colors"
                             title="Change Photo"
                         >
-                            {isUploading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"/> : <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>}
+                            {isUploading ? <div className="w-3 h-3 md:w-4 md:h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"/> : <svg className="w-3 h-3 md:w-4 md:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>}
                         </button>
                         <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
                     </div>
 
                     <div className="flex-1 text-center md:text-left space-y-1">
-                        <h1 className="text-3xl font-black text-gray-900 dark:text-white">{displayEmployee.name}</h1>
-                        <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 text-sm font-medium text-gray-500 dark:text-gray-400">
-                            <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-3 py-1 rounded-lg border border-blue-100 dark:border-blue-800">
+                        <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-white">{displayEmployee.name}</h1>
+                        <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 md:gap-3 text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
+                            <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 md:px-3 md:py-1 rounded-lg border border-blue-100 dark:border-blue-800">
                                 {displayEmployee.designation}
                             </span>
                             {displayEmployee.mobile && (
                                 <span className="flex items-center gap-1">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                                    <svg className="w-3 h-3 md:w-4 md:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
                                     {displayEmployee.mobile}
                                 </span>
                             )}
                             {displayEmployee.loginCode && (
-                                <span className="flex items-center gap-1 font-mono bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-xs">
+                                <span className="flex items-center gap-1 font-mono bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-[10px] md:text-xs">
                                     ID: {displayEmployee.loginCode}
                                 </span>
                             )}
@@ -459,101 +462,57 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
             </div>
 
             {/* Quick Stats Grid - High Priority Info */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm border border-emerald-100 dark:border-emerald-800/30 flex flex-col items-center justify-center text-center">
-                    <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">মোট আয়</p>
-                    <p className="text-xl md:text-2xl font-black text-emerald-600 dark:text-emerald-400">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 px-2 md:px-0">
+                <div className="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-emerald-100 dark:border-emerald-800/30 flex flex-col items-center justify-center text-center">
+                    <p className="text-[10px] md:text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">মোট আয়</p>
+                    <p className="text-lg md:text-2xl font-black text-emerald-600 dark:text-emerald-400">
                         ৳{toBengaliNumber(currentStatus.income.toFixed(0))}
                     </p>
                 </div>
                 
-                <div className={`p-4 rounded-2xl shadow-sm border flex flex-col items-center justify-center text-center ${
+                <div className={`p-3 md:p-4 rounded-2xl shadow-sm border flex flex-col items-center justify-center text-center ${
                     currentStatus.net >= 0 
                     ? 'bg-white dark:bg-gray-800 border-blue-100 dark:border-blue-800/30' 
                     : 'bg-white dark:bg-gray-800 border-red-100 dark:border-red-800/30'
                 }`}>
-                    <p className={`text-xs font-bold uppercase tracking-widest mb-1 ${currentStatus.net >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
+                    <p className={`text-[10px] md:text-xs font-bold uppercase tracking-widest mb-1 ${currentStatus.net >= 0 ? 'text-blue-500' : 'text-red-500'}`}>
                         {currentStatus.net >= 0 ? 'বর্তমান পাওনা' : 'বর্তমান দেনা'}
                     </p>
-                    <p className={`text-xl md:text-2xl font-black ${currentStatus.net >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'}`}>
+                    <p className={`text-lg md:text-2xl font-black ${currentStatus.net >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'}`}>
                         ৳{toBengaliNumber(Math.abs(currentStatus.net).toFixed(0))}
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm border border-purple-100 dark:border-purple-800/30 flex flex-col items-center justify-center text-center">
-                    <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">মোট কাজ</p>
-                    <p className="text-xl md:text-2xl font-black text-purple-600 dark:text-purple-400">
+                <div className="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-purple-100 dark:border-purple-800/30 flex flex-col items-center justify-center text-center">
+                    <p className="text-[10px] md:text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">মোট কাজ</p>
+                    <p className="text-lg md:text-2xl font-black text-purple-600 dark:text-purple-400">
                         {toBengaliNumber(currentStatus.workQty)}
                     </p>
                 </div>
 
                 {showFitting && (
-                    <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm border border-orange-100 dark:border-orange-800/30 flex flex-col items-center justify-center text-center">
-                        <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">মোট ফিটিং</p>
-                        <p className="text-xl md:text-2xl font-black text-orange-600 dark:text-orange-400">
+                    <div className="bg-white dark:bg-gray-800 p-3 md:p-4 rounded-2xl shadow-sm border border-orange-100 dark:border-orange-800/30 flex flex-col items-center justify-center text-center">
+                        <p className="text-[10px] md:text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">মোট ফিটিং</p>
+                        <p className="text-lg md:text-2xl font-black text-orange-600 dark:text-orange-400">
                             {toBengaliNumber(currentStatus.fittingQty)}
                         </p>
                     </div>
                 )}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Left Column: ID Card & Actions */}
-                <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-white dark:bg-gray-800 rounded-[2rem] p-6 shadow-sm border border-gray-100 dark:border-gray-700">
-                        <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-lg font-bold text-gray-800 dark:text-white">আইডি কার্ড</h3>
-                            <div className="flex gap-2">
-                                <button 
-                                    onClick={() => setIsFactoryModalOpen(true)}
-                                    className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 text-xs font-bold"
-                                    title="ফ্যাক্টরি তথ্য এডিট"
-                                >
-                                    🏭 ফ্যাক্টরি
-                                </button>
-                                <button 
-                                    onClick={() => setIsSignatureModalOpen(true)} 
-                                    className="p-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 text-xs font-bold"
-                                    title="স্বাক্ষর দিন"
-                                >
-                                    ✍️ স্বাক্ষর
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <div className="flex justify-center mb-6">
-                            <div className="transform scale-90 sm:scale-100 transition-transform origin-top">
-                                <DigitalIdCard employee={displayEmployee} userData={userData} qrId="profile-card-preview" />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <button onClick={() => handleDownloadIdCard('png')} disabled={isGeneratingCard || isUploading} className="py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-gray-200 transition-colors">
-                                PNG ডাউনলোড
-                            </button>
-                            <button onClick={() => handleDownloadIdCard('pdf')} disabled={isGeneratingCard || isUploading} className="py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-500/20">
-                                PDF ডাউনলোড
-                            </button>
-                            <button onClick={handlePrintIdCard} className="col-span-2 py-2.5 bg-gray-800 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-gray-900 transition-colors shadow-lg">
-                                প্রিন্ট করুন
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Right Column: History */}
-                <div className="lg:col-span-2">
-                    <div className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden min-h-[600px] flex flex-col">
-                        <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex flex-wrap justify-between items-center gap-4 bg-gray-50/50 dark:bg-gray-900/20">
+            <div className="px-2 md:px-0">
+                {/* History */}
+                <div className="bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden min-h-[600px] flex flex-col">
+                        <div className="p-4 md:p-6 border-b border-gray-100 dark:border-gray-700 flex flex-wrap justify-between items-center gap-4 bg-gray-50/50 dark:bg-gray-900/20">
                             <h3 className="text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                 <span className="w-1.5 h-6 bg-blue-500 rounded-full"></span>
                                 কাজের ইতিহাস
                             </h3>
-                            <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-600">
+                            <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-600 w-full sm:w-auto">
                                 <select 
                                     value={filterMode} 
                                     onChange={(e) => setFilterMode(e.target.value as any)}
-                                    className="bg-transparent text-sm font-bold text-gray-600 dark:text-gray-300 outline-none px-3 py-1 cursor-pointer"
+                                    className="bg-transparent text-sm font-bold text-gray-600 dark:text-gray-300 outline-none px-3 py-1 cursor-pointer w-full sm:w-auto"
                                 >
                                     <option value="last30">গত ৩০ দিন</option>
                                     <option value="last7">গত ৭ দিন</option>
@@ -565,21 +524,21 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
                                         type="month" 
                                         value={selectedMonth}
                                         onChange={(e) => setSelectedMonth(e.target.value)}
-                                        className="bg-gray-100 dark:bg-gray-700 rounded-lg text-xs px-2 py-1 outline-none border-none"
+                                        className="bg-gray-100 dark:bg-gray-700 rounded-lg text-xs px-2 py-1 outline-none border-none w-full sm:w-auto"
                                     />
                                 )}
                             </div>
                         </div>
 
                         <div className="flex-1 overflow-x-auto">
-                            <table className="w-full text-sm text-left">
+                            <table className="w-full text-xs md:text-sm text-left">
                                 <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider sticky top-0 z-10">
                                     <tr>
-                                        <th className="py-4 px-6">তারিখ</th>
-                                        <th className="py-4 px-6">বিবরণ</th>
-                                        <th className="py-4 px-6 text-center">পরিমাণ</th>
-                                        <th className="py-4 px-6 text-right">খরচ</th>
-                                        <th className="py-4 px-6 text-right">মোট</th>
+                                        <th className="py-3 px-4 md:py-4 md:px-6 whitespace-nowrap">তারিখ</th>
+                                        <th className="py-3 px-4 md:py-4 md:px-6">বিবরণ</th>
+                                        <th className="py-3 px-4 md:py-4 md:px-6 text-center">পরিমাণ</th>
+                                        <th className="py-3 px-4 md:py-4 md:px-6 text-right">খরচ</th>
+                                        <th className="py-3 px-4 md:py-4 md:px-6 text-right">মোট</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700/50">
@@ -588,23 +547,23 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
                                         
                                         return (
                                             <tr key={rec.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors group">
-                                                <td className="py-4 px-6 text-gray-600 dark:text-gray-400 font-mono font-medium">
+                                                <td className="py-3 px-4 md:py-4 md:px-6 text-gray-600 dark:text-gray-400 font-mono font-medium whitespace-nowrap">
                                                     {toBengaliNumber(new Date(rec.date).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' }))}
                                                 </td>
-                                                <td className="py-4 px-6">
+                                                <td className="py-3 px-4 md:py-4 md:px-6">
                                                     <p className="font-bold text-gray-800 dark:text-gray-200">{rec.workCategoryName}</p>
                                                 </td>
-                                                <td className="py-4 px-6 text-center">
+                                                <td className="py-3 px-4 md:py-4 md:px-6 text-center">
                                                     <div className="inline-flex flex-col items-center">
                                                         <span className="font-bold text-gray-700 dark:text-gray-300">{toBengaliNumber(rec.quantity || 0)}</span>
                                                         {rec.fittingQuantity > 0 && <span className="text-[10px] text-gray-400">ফিটিং: {toBengaliNumber(rec.fittingQuantity)}</span>}
                                                     </div>
                                                 </td>
-                                                <td className="py-4 px-6 text-right text-red-500 font-bold">
+                                                <td className="py-3 px-4 md:py-4 md:px-6 text-right text-red-500 font-bold">
                                                     {rec.expense > 0 ? toBengaliNumber(rec.expense) : '-'}
                                                 </td>
-                                                <td className="py-4 px-6 text-right">
-                                                    <span className="font-black text-emerald-600 dark:text-emerald-400 text-base">
+                                                <td className="py-3 px-4 md:py-4 md:px-6 text-right">
+                                                    <span className="font-black text-emerald-600 dark:text-emerald-400 text-sm md:text-base">
                                                         {toBengaliNumber(workTotal.toFixed(0))}
                                                     </span>
                                                 </td>
@@ -624,10 +583,50 @@ const UserProfilePage: React.FC<UserProfilePageProps> = ({ employeeId, navigate 
                             </table>
                         </div>
                     </div>
-                </div>
             </div>
 
             {/* Modals */}
+            {isIdCardModalOpen && (
+                <Modal title="আইডি কার্ড" onClose={() => setIsIdCardModalOpen(false)}>
+                    <div className="space-y-6">
+                        <div className="flex justify-end gap-2 mb-4">
+                            <button 
+                                onClick={() => setIsFactoryModalOpen(true)}
+                                className="p-2 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 text-xs font-bold flex items-center gap-1"
+                                title="ফ্যাক্টরি তথ্য এডিট"
+                            >
+                                🏭 ফ্যাক্টরি
+                            </button>
+                            <button 
+                                onClick={() => setIsSignatureModalOpen(true)} 
+                                className="p-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 text-xs font-bold flex items-center gap-1"
+                                title="স্বাক্ষর দিন"
+                            >
+                                ✍️ স্বাক্ষর
+                            </button>
+                        </div>
+                        
+                        <div className="flex justify-center mb-6">
+                            <div className="transform scale-90 sm:scale-100 transition-transform origin-top">
+                                <DigitalIdCard employee={displayEmployee} userData={userData} qrId="profile-card-preview" />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <button onClick={() => handleDownloadIdCard('png')} disabled={isGeneratingCard || isUploading} className="py-2.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-wider hover:bg-gray-200 transition-colors">
+                                PNG ডাউনলোড
+                            </button>
+                            <button onClick={() => handleDownloadIdCard('pdf')} disabled={isGeneratingCard || isUploading} className="py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-wider hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-500/20">
+                                PDF ডাউনলোড
+                            </button>
+                            <button onClick={handlePrintIdCard} className="col-span-2 py-2.5 bg-gray-800 text-white rounded-xl font-bold text-[10px] md:text-xs uppercase tracking-wider hover:bg-gray-900 transition-colors shadow-lg">
+                                প্রিন্ট করুন
+                            </button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
+
             <SignatureModal 
                 isOpen={isSignatureModalOpen} 
                 onClose={() => setIsSignatureModalOpen(false)} 

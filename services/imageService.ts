@@ -1,8 +1,5 @@
 
 import { compressImage } from '../utils/imageUtils';
-// Firebase imports are commented out to switch to Imgbb
-// import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-// import { storage } from './firebase';
 
 // আপনার দেওয়া API Key টি এখানে সেট করা হলো
 const IMGBB_API_KEY = '4c156036e9213c914a69af89fd037ffb'; 
@@ -40,16 +37,6 @@ export const ImageService = {
                 console.error("Imgbb Error:", data);
                 throw new Error('Imgbb Upload Failed: ' + (data.error?.message || 'Unknown error'));
             }
-
-            // ==========================================
-            // OPTION: FIREBASE STORAGE (DISABLED)
-            // ==========================================
-            /*
-            const storageRef = ref(storage, `${path}_${Date.now()}`);
-            await uploadBytes(storageRef, compressedBlob);
-            const downloadURL = await getDownloadURL(storageRef);
-            return downloadURL;
-            */
 
         } catch (error) {
             console.error("Image Upload Error:", error);
